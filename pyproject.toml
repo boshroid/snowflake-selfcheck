@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vw-selfcheck"
+version = "0.1.0"
+description = "VibeWright Self-Check for Snowflake: a local, read-only cost and access self-check that writes one HTML report."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "VibeWright" }]
+keywords = ["snowflake", "cost", "finops", "access", "audit", "read-only"]
+dependencies = []
+
+[project.optional-dependencies]
+live = ["snowflake-connector-python>=3.12"]
+dev = ["duckdb>=1.1", "sqlglot>=25"]
+
+[project.urls]
+Homepage = "https://vibe-wright.com/snowflake-self-check"
+
+[project.scripts]
+vw-selfcheck = "vw_selfcheck.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vw_selfcheck = ["sql/setup/*.sql", "sql/checks/*/*.sql", "demo/*.json"]

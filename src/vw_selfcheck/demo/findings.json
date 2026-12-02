@@ -1,0 +1,2802 @@
+{
+  "tool": {
+    "name": "VibeWright Self-Check for Snowflake",
+    "command": "vw-selfcheck",
+    "version": "0.1.0",
+    "url": "https://vibe-wright.com/snowflake-self-check",
+    "audit_url": "https://vibe-wright.com/snowflake-access-map"
+  },
+  "generated_at": "2026-11-30 14:00:00 UTC",
+  "demo": true,
+  "company": "Acme Outfitters",
+  "account": {
+    "locator": "DEMO1234",
+    "name": "ACME_PROD",
+    "organization": "ACMEOUTFITTERS",
+    "role": "VW_SELFCHECK_READER",
+    "region": "AWS_US_WEST_2",
+    "cloud": "AWS"
+  },
+  "window": {
+    "lookback_days": 30,
+    "note": "ends at the last complete UTC day; the most recent 6 hours are skipped because attribution lags"
+  },
+  "prices": {
+    "platform_credit": {
+      "usd": 3.0,
+      "source": "list",
+      "note": "list price assumed: Enterprise edition, on demand, AWS US (Standard is $2.00, Business Critical $4.00)"
+    },
+    "ai_credit": {
+      "usd": 2.0,
+      "source": "list",
+      "note": "list price assumed: global routing ($2.20 with regional routing)"
+    },
+    "storage_tb_month": {
+      "usd": 23.0,
+      "source": "list",
+      "note": "list price assumed: standard storage, on demand, AWS US"
+    },
+    "source_document": "Snowflake Service Consumption Table, effective 2026-11-20",
+    "source_url": "https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf",
+    "notes": []
+  },
+  "headline": {
+    "state": "normal",
+    "title": "Estimated avoidable spend: $3,540 a month",
+    "usd_month": 3540.2,
+    "formula": "Sum of the 16 cost findings below (each credit counted once) at $3.00 per credit, $2.00 per AI credit and $23 per TB-month, list prices assumed. That is 32% of the roughly $10,958 a month this account spent over the last 30 days (billed credits and stored bytes at the same prices).",
+    "access": "Plus 19 access findings (3 high, 9 medium, 7 low); they carry no dollar figure.",
+    "cost_findings": 16,
+    "cost_checks_ran": 10,
+    "cost_checks_total": 10,
+    "account_spend_usd_month": 10958.0,
+    "account_spend_includes_storage": true,
+    "percent_of_spend": 32.3,
+    "access_counts": {
+      "total": 19,
+      "high": 3,
+      "medium": 9,
+      "low": 7
+    }
+  },
+  "totals": {
+    "est_usd_month": 3540.2,
+    "est_usd_year": 42482.4,
+    "by_category": {
+      "warehouses": 3280.5,
+      "ai": 9.0,
+      "storage": 250.7,
+      "access": 0
+    },
+    "savings": 16,
+    "info": 12,
+    "access": 19
+  },
+  "findings": [
+    {
+      "check_id": "WH_MULTICLUSTER",
+      "title": "Multi-cluster warehouse keeps extra clusters running",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "SERVE_WH",
+      "detail": "Auto-scale mode with a minimum of 2 clusters (maximum 4).",
+      "summary": "A minimum cluster count above 1 keeps that many clusters billed whenever the warehouse is up, whether or not there is work for them. When the minimum equals the maximum the warehouse is in Maximized mode and every cluster starts with it. I count the 5-minute intervals in which the whole warehouse had less than one running query and nothing queued; in those intervals the extra clusters did nothing. A minimum above 1 can be a deliberate choice for availability.",
+      "est_units_month": 270.0,
+      "est_units_raw": 270.0,
+      "est_usd_month": 810.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- ALTER WAREHOUSE \"SERVE_WH\" SET MIN_CLUSTER_COUNT = 1;   -- keep a higher minimum if you need it for availability",
+      "evidence": {
+        "MIN_CLUSTER_COUNT": 2,
+        "MAX_CLUSTER_COUNT": 4,
+        "SCALING_POLICY": "ECONOMY",
+        "WAREHOUSE_SIZE": "Medium",
+        "LOW_LOAD_INTERVAL_PERCENT": 75.0,
+        "COMPUTE_CREDITS_IN_WINDOW": 720.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-multicluster",
+        "https://docs.snowflake.com/en/user-guide/warehouses-load-monitoring",
+        "https://docs.snowflake.com/en/user-guide/warehouses-considerations"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights flags multi-cluster warehouses whose minimum equals the maximum. This check also covers a minimum above 1 in Auto-scale mode and estimates the credits."
+      ]
+    },
+    {
+      "check_id": "WH_OVERSIZED",
+      "title": "Warehouse looks larger than its queries need",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "REPORTING_WH",
+      "detail": "Size Large: 402 queries, no spilling, no queueing, short queries and low load.",
+      "summary": "Every signal that a warehouse is working hard is absent here: no spilling to disk, no queueing, short queries, and an average load under one running query. One size down halves the credits per hour. The estimate is half of the compute credits and assumes run time does not double; if queries take twice as long on the smaller size, the saving is zero. Test on a quiet day and watch for spilling and queueing afterwards. Remote spill is ignored when query acceleration is on, because acceleration itself writes a little data to remote storage.",
+      "est_units_month": 240.0,
+      "est_units_raw": 240.0,
+      "est_usd_month": 720.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- ALTER WAREHOUSE \"REPORTING_WH\" SET WAREHOUSE_SIZE = 'MEDIUM';   -- test first: one size down",
+      "evidence": {
+        "WAREHOUSE_SIZE": "Large",
+        "QUERIES_IN_WINDOW": 402,
+        "P95_EXECUTION_SECONDS": 2.0,
+        "AVG_RUNNING_LOAD": 0.4,
+        "LOCAL_SPILL_BYTES": 0,
+        "REMOTE_SPILL_BYTES": 0,
+        "QUERY_ACCELERATION": "off",
+        "COMPUTE_CREDITS_IN_WINDOW": 480.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-load-monitoring",
+        "https://docs.snowflake.com/en/user-guide/performance-query-warehouse-size",
+        "https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory",
+        "https://docs.snowflake.com/en/user-guide/warehouses-overview"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights does not include a right-sizing insight as of the docs I read on 2026-12-01."
+      ]
+    },
+    {
+      "check_id": "WH_AUTOSUSPEND",
+      "title": "Auto-suspend is off or longer than 5 minutes",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "BI_WH",
+      "detail": "Auto-suspend is off, so this warehouse runs until someone suspends it.",
+      "summary": "Idle credits are compute credits the warehouse was billed for while no query was running. I estimate how many of them a 60-second auto-suspend would have avoided. Trade-off: the warehouse cache is dropped every time the warehouse suspends, so the first queries after a resume can run slower, and each resume is billed for at least 60 seconds. If the workload has regular gaps of a few minutes, pick a value just above the gap instead of 60.",
+      "est_units_month": 189.0,
+      "est_units_raw": 189.0,
+      "est_usd_month": 567.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "ALTER WAREHOUSE \"BI_WH\" SET AUTO_SUSPEND = 60;",
+      "evidence": {
+        "AUTO_SUSPEND_SECONDS": null,
+        "WAREHOUSE_SIZE": "Medium",
+        "COMPUTE_CREDITS_IN_WINDOW": 360.0,
+        "IDLE_CREDITS_IN_WINDOW": 210.0,
+        "IDLE_PERCENT": 58.3
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_metering_history",
+        "https://docs.snowflake.com/en/user-guide/warehouses-considerations",
+        "https://docs.snowflake.com/en/user-guide/cost-understanding-compute"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights flags warehouses that are idle more than 50% of their active time. It does not put a credit figure on a specific auto-suspend value."
+      ]
+    },
+    {
+      "check_id": "WH_AUTOSUSPEND",
+      "title": "Auto-suspend is off or longer than 5 minutes",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "ETL_WH",
+      "detail": "Auto-suspend is 600 seconds.",
+      "summary": "Idle credits are compute credits the warehouse was billed for while no query was running. I estimate how many of them a 60-second auto-suspend would have avoided. Trade-off: the warehouse cache is dropped every time the warehouse suspends, so the first queries after a resume can run slower, and each resume is billed for at least 60 seconds. If the workload has regular gaps of a few minutes, pick a value just above the gap instead of 60.",
+      "est_units_month": 162.0,
+      "est_units_raw": 162.0,
+      "est_usd_month": 486.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "ALTER WAREHOUSE \"ETL_WH\" SET AUTO_SUSPEND = 60;",
+      "evidence": {
+        "AUTO_SUSPEND_SECONDS": 600,
+        "WAREHOUSE_SIZE": "Large",
+        "COMPUTE_CREDITS_IN_WINDOW": 600.0,
+        "IDLE_CREDITS_IN_WINDOW": 180.0,
+        "IDLE_PERCENT": 30.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_metering_history",
+        "https://docs.snowflake.com/en/user-guide/warehouses-considerations",
+        "https://docs.snowflake.com/en/user-guide/cost-understanding-compute"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights flags warehouses that are idle more than 50% of their active time. It does not put a credit figure on a specific auto-suspend value."
+      ]
+    },
+    {
+      "check_id": "WH_OVERSIZED",
+      "title": "Warehouse looks larger than its queries need",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "DEV_WH",
+      "detail": "Size Medium: 251 queries, no spilling, no queueing, short queries and low load.",
+      "summary": "Every signal that a warehouse is working hard is absent here: no spilling to disk, no queueing, short queries, and an average load under one running query. One size down halves the credits per hour. The estimate is half of the compute credits and assumes run time does not double; if queries take twice as long on the smaller size, the saving is zero. Test on a quiet day and watch for spilling and queueing afterwards. Remote spill is ignored when query acceleration is on, because acceleration itself writes a little data to remote storage.",
+      "est_units_month": 79.5,
+      "est_units_raw": 120.0,
+      "est_usd_month": 238.5,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- ALTER WAREHOUSE \"DEV_WH\" SET WAREHOUSE_SIZE = 'SMALL';   -- test first: one size down",
+      "evidence": {
+        "WAREHOUSE_SIZE": "Medium",
+        "QUERIES_IN_WINDOW": 251,
+        "P95_EXECUTION_SECONDS": 1.2,
+        "AVG_RUNNING_LOAD": 0.5,
+        "LOCAL_SPILL_BYTES": 0,
+        "REMOTE_SPILL_BYTES": 0,
+        "QUERY_ACCELERATION": "off",
+        "COMPUTE_CREDITS_IN_WINDOW": 240.0
+      },
+      "tables": [],
+      "notes": [
+        "Reduced from 120 to 79.5 credits a month: 40.5 were already claimed by WH_AUTOSUSPEND on the same warehouse."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-load-monitoring",
+        "https://docs.snowflake.com/en/user-guide/performance-query-warehouse-size",
+        "https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory",
+        "https://docs.snowflake.com/en/user-guide/warehouses-overview"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights does not include a right-sizing insight as of the docs I read on 2026-12-01."
+      ]
+    },
+    {
+      "check_id": "WH_MULTICLUSTER",
+      "title": "Multi-cluster warehouse keeps extra clusters running",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "STREAM_WH",
+      "detail": "Maximized mode: minimum and maximum are both 3 clusters.",
+      "summary": "A minimum cluster count above 1 keeps that many clusters billed whenever the warehouse is up, whether or not there is work for them. When the minimum equals the maximum the warehouse is in Maximized mode and every cluster starts with it. I count the 5-minute intervals in which the whole warehouse had less than one running query and nothing queued; in those intervals the extra clusters did nothing. A minimum above 1 can be a deliberate choice for availability.",
+      "est_units_month": 45.0,
+      "est_units_raw": 45.0,
+      "est_usd_month": 135.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- ALTER WAREHOUSE \"STREAM_WH\" SET MIN_CLUSTER_COUNT = 1;   -- keep a higher minimum if you need it for availability",
+      "evidence": {
+        "MIN_CLUSTER_COUNT": 3,
+        "MAX_CLUSTER_COUNT": 3,
+        "SCALING_POLICY": "STANDARD",
+        "WAREHOUSE_SIZE": "Small",
+        "LOW_LOAD_INTERVAL_PERCENT": 25.0,
+        "COMPUTE_CREDITS_IN_WINDOW": 270.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-multicluster",
+        "https://docs.snowflake.com/en/user-guide/warehouses-load-monitoring",
+        "https://docs.snowflake.com/en/user-guide/warehouses-considerations"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights flags multi-cluster warehouses whose minimum equals the maximum. This check also covers a minimum above 1 in Auto-scale mode and estimates the credits."
+      ]
+    },
+    {
+      "check_id": "WH_AUTOSUSPEND",
+      "title": "Auto-suspend is off or longer than 5 minutes",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "DEV_WH",
+      "detail": "Auto-suspend is 600 seconds.",
+      "summary": "Idle credits are compute credits the warehouse was billed for while no query was running. I estimate how many of them a 60-second auto-suspend would have avoided. Trade-off: the warehouse cache is dropped every time the warehouse suspends, so the first queries after a resume can run slower, and each resume is billed for at least 60 seconds. If the workload has regular gaps of a few minutes, pick a value just above the gap instead of 60.",
+      "est_units_month": 40.5,
+      "est_units_raw": 40.5,
+      "est_usd_month": 121.5,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "ALTER WAREHOUSE \"DEV_WH\" SET AUTO_SUSPEND = 60;",
+      "evidence": {
+        "AUTO_SUSPEND_SECONDS": 600,
+        "WAREHOUSE_SIZE": "Medium",
+        "COMPUTE_CREDITS_IN_WINDOW": 240.0,
+        "IDLE_CREDITS_IN_WINDOW": 45.0,
+        "IDLE_PERCENT": 18.8
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_metering_history",
+        "https://docs.snowflake.com/en/user-guide/warehouses-considerations",
+        "https://docs.snowflake.com/en/user-guide/cost-understanding-compute"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights flags warehouses that are idle more than 50% of their active time. It does not put a credit figure on a specific auto-suspend value."
+      ]
+    },
+    {
+      "check_id": "WH_OVERSIZED",
+      "title": "Warehouse looks larger than its queries need",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "QAS_WH",
+      "detail": "Size Medium: 210 queries, no spilling, no queueing, short queries and low load.",
+      "summary": "Every signal that a warehouse is working hard is absent here: no spilling to disk, no queueing, short queries, and an average load under one running query. One size down halves the credits per hour. The estimate is half of the compute credits and assumes run time does not double; if queries take twice as long on the smaller size, the saving is zero. Test on a quiet day and watch for spilling and queueing afterwards. Remote spill is ignored when query acceleration is on, because acceleration itself writes a little data to remote storage.",
+      "est_units_month": 30.0,
+      "est_units_raw": 30.0,
+      "est_usd_month": 90.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- ALTER WAREHOUSE \"QAS_WH\" SET WAREHOUSE_SIZE = 'SMALL';   -- test first: one size down",
+      "evidence": {
+        "WAREHOUSE_SIZE": "Medium",
+        "QUERIES_IN_WINDOW": 210,
+        "P95_EXECUTION_SECONDS": 1.0,
+        "AVG_RUNNING_LOAD": 0.2,
+        "LOCAL_SPILL_BYTES": 0,
+        "REMOTE_SPILL_BYTES": 210000,
+        "QUERY_ACCELERATION": "on",
+        "COMPUTE_CREDITS_IN_WINDOW": 60.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-load-monitoring",
+        "https://docs.snowflake.com/en/user-guide/performance-query-warehouse-size",
+        "https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory",
+        "https://docs.snowflake.com/en/user-guide/warehouses-overview"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights does not include a right-sizing insight as of the docs I read on 2026-12-01."
+      ]
+    },
+    {
+      "check_id": "ST_UNUSED_TABLES",
+      "title": "Tables with no recorded read or write in 90 days",
+      "category": "storage",
+      "unit": "storage_tb",
+      "kind": "saving",
+      "entity": "SHOP.STAGING.STG_LEGACY_LOAD",
+      "detail": "No recorded read or write in the last 90 days. Created 2023-06-01.",
+      "summary": "These tables are at least 1 GB, were created more than 90 days ago, and appear in no ACCESS_HISTORY row of the last 90 days, neither as an object read (directly or underneath a view) nor as an object written. \"No recorded read or write\" is not proof that nobody needs the table. ACCESS_HISTORY does not record queries that failed, reads made by a data-sharing consumer in their own account, or replication, and a table used once a quarter or kept for disaster recovery looks the same as a forgotten one. The estimate is what the table stores today (active, Time Travel and Fail-safe bytes). Dropping it frees the active bytes after the Time Travel and Fail-safe periods have passed, not on the same day. Bytes kept because a clone still points at them are shown and are not part of the estimate.",
+      "est_units_month": 3.0,
+      "est_units_raw": 3.0,
+      "est_usd_month": 69.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- Check data sharing, disaster recovery and yearly jobs first. Then, only if nobody needs it: DROP TABLE \"SHOP\".\"STAGING\".\"STG_LEGACY_LOAD\";",
+      "evidence": {
+        "ACTIVE_GB": 1024.0,
+        "TIME_TRAVEL_GB": 1024.0,
+        "FAILSAFE_GB": 1024.0,
+        "RETAINED_FOR_CLONE_GB_NOT_IN_THE_ESTIMATE": 0.0,
+        "TRANSIENT_TABLE": "NO"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/access_history",
+        "https://docs.snowflake.com/en/user-guide/access-history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/table_storage_metrics",
+        "https://docs.snowflake.com/en/user-guide/cost-insights"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights lists \"Large tables that are never queried\" (not queried in the last week) and \"Tables over 100 GB from which data is written but not read\". This check uses a 90-day window, starts at 1 GB, and puts a storage figure on each table."
+      ]
+    },
+    {
+      "check_id": "WH_IDLE",
+      "title": "A large share of the warehouse bill is idle time",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "LOADER_WH",
+      "detail": "Warehouse settings are not visible to this role, so I assume half of the idle credits are avoidable.",
+      "summary": "This covers warehouses that WH_AUTOSUSPEND did not flag. When I cannot see the warehouse settings, I assume half of the idle credits are avoidable and say so. When auto-suspend is already 5 minutes or less, I give no dollar estimate: the idle time then comes from short gaps between queries and from the 60-second minimum billed on every resume, and the fix is a scheduling question (batch the work, or share a warehouse), not a setting.",
+      "est_units_month": 22.5,
+      "est_units_raw": 22.5,
+      "est_usd_month": 67.5,
+      "observed_units_month": 45.0,
+      "observed_usd_month": 135.0,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "AUTO_SUSPEND_SECONDS": null,
+        "COMPUTE_CREDITS_IN_WINDOW": 90.0,
+        "IDLE_CREDITS_IN_WINDOW": 45.0,
+        "IDLE_PERCENT": 50.0,
+        "RESUMES_IN_WINDOW": null
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_metering_history",
+        "https://docs.snowflake.com/en/user-guide/cost-understanding-compute",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_events_history"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights flags warehouses idle more than 50% of active time. This check starts at 25% and shows the idle credits."
+      ]
+    },
+    {
+      "check_id": "ST_TIME_TRAVEL_FAILSAFE",
+      "title": "Time Travel and Fail-safe hold as much as the table itself, or more",
+      "category": "storage",
+      "unit": "storage_tb",
+      "kind": "saving",
+      "entity": "SHOP.CORE.CUSTOMER_DIM",
+      "detail": "Time Travel retention is 30 days. Time Travel holds 3072 GB and Fail-safe 700 GB, against 512 GB of active data.",
+      "summary": "Storage is billed for active bytes, for changed or deleted bytes still inside the Time Travel retention period, and for the 7 days of Fail-safe that follow it. On these tables the two history parts together are at least as large as the active data. I only put a figure on the part a concrete change would remove: when the Time Travel retention is longer than 1 day, the Time Travel bytes that a 1-day retention would no longer hold, assuming the changes are spread evenly over the retention period. Fail-safe is always 7 days on a permanent table and no setting changes it, so it is not in this estimate (see ST_TRANSIENT_CANDIDATES). When the retention is already 1 day or less the finding is informational. Two cautions: a shorter retention means older versions can no longer be queried or restored, and plain loading (INSERT, COPY, Snowpipe) also creates Time Travel and Fail-safe bytes when Snowflake rewrites small files, so history bytes are not proof of updates or deletes.",
+      "est_units_month": 2.9,
+      "est_units_raw": 2.9,
+      "est_usd_month": 66.7,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- Older versions can then no longer be queried or restored. ALTER TABLE \"SHOP\".\"CORE\".\"CUSTOMER_DIM\" SET DATA_RETENTION_TIME_IN_DAYS = 1;",
+      "evidence": {
+        "TIME_TRAVEL_RETENTION_DAYS": 30,
+        "ACTIVE_GB": 512.0,
+        "TIME_TRAVEL_GB": 3072.0,
+        "FAILSAFE_GB": 700.0,
+        "HISTORY_TO_ACTIVE_RATIO": 7.4,
+        "TRANSIENT_TABLE": "NO"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/data-time-travel",
+        "https://docs.snowflake.com/en/user-guide/data-failsafe",
+        "https://docs.snowflake.com/en/user-guide/data-cdp-storage-costs",
+        "https://docs.snowflake.com/en/user-guide/tables-storage-considerations",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/table_storage_metrics",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/tables"
+      ],
+      "overlaps": [
+        "Snowsight shows Time Travel and Fail-safe bytes per table and per database under Admin, Cost management. It does not say how much of it a shorter retention would remove."
+      ]
+    },
+    {
+      "check_id": "ST_UNUSED_TABLES",
+      "title": "Tables with no recorded read or write in 90 days",
+      "category": "storage",
+      "unit": "storage_tb",
+      "kind": "saving",
+      "entity": "SHOP.ARCHIVE.ORDERS_2019",
+      "detail": "No recorded read or write in the last 90 days. Created 2024-01-10.",
+      "summary": "These tables are at least 1 GB, were created more than 90 days ago, and appear in no ACCESS_HISTORY row of the last 90 days, neither as an object read (directly or underneath a view) nor as an object written. \"No recorded read or write\" is not proof that nobody needs the table. ACCESS_HISTORY does not record queries that failed, reads made by a data-sharing consumer in their own account, or replication, and a table used once a quarter or kept for disaster recovery looks the same as a forgotten one. The estimate is what the table stores today (active, Time Travel and Fail-safe bytes). Dropping it frees the active bytes after the Time Travel and Fail-safe periods have passed, not on the same day. Bytes kept because a clone still points at them are shown and are not part of the estimate.",
+      "est_units_month": 2.5,
+      "est_units_raw": 2.5,
+      "est_usd_month": 57.5,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- Check data sharing, disaster recovery and yearly jobs first. Then, only if nobody needs it: DROP TABLE \"SHOP\".\"ARCHIVE\".\"ORDERS_2019\";",
+      "evidence": {
+        "ACTIVE_GB": 2048.0,
+        "TIME_TRAVEL_GB": 0.0,
+        "FAILSAFE_GB": 512.0,
+        "RETAINED_FOR_CLONE_GB_NOT_IN_THE_ESTIMATE": 0.0,
+        "TRANSIENT_TABLE": "NO"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/access_history",
+        "https://docs.snowflake.com/en/user-guide/access-history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/table_storage_metrics",
+        "https://docs.snowflake.com/en/user-guide/cost-insights"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights lists \"Large tables that are never queried\" (not queried in the last week) and \"Tables over 100 GB from which data is written but not read\". This check uses a 90-day window, starts at 1 GB, and puts a storage figure on each table."
+      ]
+    },
+    {
+      "check_id": "WH_CLOUD_SERVICES",
+      "title": "Cloud services billed above the 10% allowance",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "This account",
+      "detail": "Cloud services went over the daily 10% allowance on 3 day(s) in the window.",
+      "summary": "Cloud services (compiling queries, metadata, SHOW commands, logins) are billed only on days when they exceed 10% of that day's warehouse compute. This is what was actually billed above the allowance. The usual causes are very many small or metadata-only statements, heavy use of INFORMATION_SCHEMA, tools that poll with SHOW commands, and very complex queries. The estimate is the whole billed amount; how much of it can be removed depends on the cause.",
+      "est_units_month": 15.0,
+      "est_units_raw": 15.0,
+      "est_usd_month": 45.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "DAYS_OVER_ALLOWANCE": 3,
+        "CLOUD_SERVICES_CREDITS_USED_IN_WINDOW": 183.0,
+        "CLOUD_SERVICES_CREDITS_BILLED_IN_WINDOW": 15.0,
+        "TOP_WAREHOUSES_BY_CLOUD_SERVICES_SHARE": "API_WH 25% of its compute (15.0 credits); BI_WH 5% of its compute (18.0 credits); ETL_WH 4% of its compute (24.0 credits)",
+        "TOP_QUERY_TYPES_BY_CLOUD_SERVICES": "SHOW (6.0 credits); SELECT (4.5 credits); DESCRIBE (1.2 credits)"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/cost-understanding-compute",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/metering_daily_history"
+      ],
+      "overlaps": [
+        "Snowsight cost management shows cloud services as a service type in its consumption charts. It does not list the warehouses and query types behind the billed part."
+      ]
+    },
+    {
+      "check_id": "ST_TRANSIENT_CANDIDATES",
+      "title": "Permanent tables that look rebuildable and pay for Fail-safe",
+      "category": "storage",
+      "unit": "storage_tb",
+      "kind": "saving",
+      "entity": "SHOP.CORE.CLICK_ROLLUP",
+      "detail": "High churn: Fail-safe holds 1792 GB against 256 GB of active data.",
+      "summary": "A permanent table keeps every changed or deleted byte for 7 days of Fail-safe after Time Travel ends. A transient table has no Fail-safe. These permanent tables look like data that can be rebuilt from its source: either the name says staging, temporary or scratch, or the Fail-safe bytes are several times the active bytes, which is the high-churn signal the Snowflake storage guide describes. The estimate is the Fail-safe bytes the table holds today. Read this before acting: a table cannot be converted, it has to be recreated as transient and reloaded; Snowflake recommends transient tables only for data that needs no protection or can be rebuilt outside Snowflake, and keeping long-lived tables such as fact tables permanent; the name test is a guess; and plain loading (INSERT, COPY, Snowpipe) also creates Fail-safe bytes, so the ratio is not proof of updates or deletes.",
+      "est_units_month": 1.75,
+      "est_units_raw": 1.75,
+      "est_usd_month": 40.25,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- A table is not converted in place. Recreate it as transient and reload it, for example: CREATE TRANSIENT TABLE ... AS SELECT ... ; then swap the names. Only for data you can rebuild.",
+      "evidence": {
+        "WHY_IT_LOOKS_REBUILDABLE": "high churn",
+        "ACTIVE_GB": 256.0,
+        "TIME_TRAVEL_GB": 256.0,
+        "FAILSAFE_GB": 1792.0,
+        "FAILSAFE_TO_ACTIVE_RATIO": 7.0,
+        "TIME_TRAVEL_RETENTION_DAYS": 1
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/tables-temp-transient",
+        "https://docs.snowflake.com/en/user-guide/tables-storage-considerations",
+        "https://docs.snowflake.com/en/user-guide/data-cdp-storage-costs",
+        "https://docs.snowflake.com/en/user-guide/data-failsafe",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/table_storage_metrics"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights lists \"Short-lived permanent tables\" (over 100 GB, dropped within 24 hours of creation). This check looks at tables that still exist, from 1 GB of Fail-safe."
+      ]
+    },
+    {
+      "check_id": "ST_TRANSIENT_CANDIDATES",
+      "title": "Permanent tables that look rebuildable and pay for Fail-safe",
+      "category": "storage",
+      "unit": "storage_tb",
+      "kind": "saving",
+      "entity": "SHOP.STAGING.STG_ORDERS",
+      "detail": "Staging-style name (STAGING): Fail-safe holds 768 GB against 1024 GB of active data.",
+      "summary": "A permanent table keeps every changed or deleted byte for 7 days of Fail-safe after Time Travel ends. A transient table has no Fail-safe. These permanent tables look like data that can be rebuilt from its source: either the name says staging, temporary or scratch, or the Fail-safe bytes are several times the active bytes, which is the high-churn signal the Snowflake storage guide describes. The estimate is the Fail-safe bytes the table holds today. Read this before acting: a table cannot be converted, it has to be recreated as transient and reloaded; Snowflake recommends transient tables only for data that needs no protection or can be rebuilt outside Snowflake, and keeping long-lived tables such as fact tables permanent; the name test is a guess; and plain loading (INSERT, COPY, Snowpipe) also creates Fail-safe bytes, so the ratio is not proof of updates or deletes.",
+      "est_units_month": 0.75,
+      "est_units_raw": 0.75,
+      "est_usd_month": 17.25,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- A table is not converted in place. Recreate it as transient and reload it, for example: CREATE TRANSIENT TABLE ... AS SELECT ... ; then swap the names. Only for data you can rebuild.",
+      "evidence": {
+        "WHY_IT_LOOKS_REBUILDABLE": "staging-style name",
+        "ACTIVE_GB": 1024.0,
+        "TIME_TRAVEL_GB": 100.0,
+        "FAILSAFE_GB": 768.0,
+        "FAILSAFE_TO_ACTIVE_RATIO": 0.8,
+        "TIME_TRAVEL_RETENTION_DAYS": 1
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/tables-temp-transient",
+        "https://docs.snowflake.com/en/user-guide/tables-storage-considerations",
+        "https://docs.snowflake.com/en/user-guide/data-cdp-storage-costs",
+        "https://docs.snowflake.com/en/user-guide/data-failsafe",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/table_storage_metrics"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights lists \"Short-lived permanent tables\" (over 100 GB, dropped within 24 hours of creation). This check looks at tables that still exist, from 1 GB of Fail-safe."
+      ]
+    },
+    {
+      "check_id": "AI_LARGE_WAREHOUSE",
+      "title": "AI functions called from a warehouse larger than MEDIUM",
+      "category": "ai",
+      "unit": "platform_credits",
+      "kind": "saving",
+      "entity": "ETL_WH",
+      "detail": "3 AI-function queries ran on this Large warehouse. Snowflake recommends MEDIUM or smaller for these calls.",
+      "summary": "Snowflake's cost guidance for AI functions says a warehouse larger than needed does not make these calls faster and only adds cost, and it recommends a size no larger than MEDIUM. The guidance may change as the functions evolve. The estimate re-prices the warehouse credits attributed to these queries at the MEDIUM rate. If the same query also does heavy joins or scans, it may need the larger size for that part, so check before moving it.",
+      "est_units_month": 3.0,
+      "est_units_raw": 3.0,
+      "est_usd_month": 9.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "WAREHOUSE_SIZE": "Large",
+        "AI_FUNCTION_QUERIES": 3,
+        "WAREHOUSE_CREDITS_OF_THOSE_QUERIES": 6.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-cost",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/cortex_ai_functions_usage_history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/query_attribution_history"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "WH_GEN2_PREMIUM",
+      "title": "Gen2 warehouses and the rate premium they pay",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "info",
+      "entity": "ETL_WH",
+      "detail": "Gen2 warehouse on AWS: billed at 1.35 times the Gen1 rate. It pays off if the same work runs about 26% faster.",
+      "summary": "Informational, not a saving. A Gen2 standard warehouse is billed 1.35 times the Gen1 rate on AWS and GCP and 1.25 times on Azure, at every size. Gen2 pays for itself only when the same work finishes enough faster: about 26% less run time on AWS and GCP, 20% on Azure. New standard warehouses default to Gen2 where the region supports it, so a warehouse can be on Gen2 without anyone having chosen it. The premium shown is the part of the compute credits that comes from the higher rate; compare run times before and after before changing anything.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": 155.56,
+      "observed_usd_month": 466.68,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "GENERATION": "2",
+        "WAREHOUSE_SIZE": "Large",
+        "CLOUD": "AWS",
+        "GEN2_RATE_MULTIPLIER": 1.35,
+        "COMPUTE_CREDITS_IN_WINDOW": 600.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-gen2",
+        "https://docs.snowflake.com/en/sql-reference/sql/show-warehouses",
+        "https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights does not compare Gen1 and Gen2 rates as of the docs I read on 2026-12-01."
+      ]
+    },
+    {
+      "check_id": "WH_GEN2_PREMIUM",
+      "title": "Gen2 warehouses and the rate premium they pay",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "info",
+      "entity": "REPORTING_WH",
+      "detail": "Gen2 warehouse on AWS: billed at 1.35 times the Gen1 rate. It pays off if the same work runs about 26% faster.",
+      "summary": "Informational, not a saving. A Gen2 standard warehouse is billed 1.35 times the Gen1 rate on AWS and GCP and 1.25 times on Azure, at every size. Gen2 pays for itself only when the same work finishes enough faster: about 26% less run time on AWS and GCP, 20% on Azure. New standard warehouses default to Gen2 where the region supports it, so a warehouse can be on Gen2 without anyone having chosen it. The premium shown is the part of the compute credits that comes from the higher rate; compare run times before and after before changing anything.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": 124.44,
+      "observed_usd_month": 373.32,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "GENERATION": "2",
+        "WAREHOUSE_SIZE": "Large",
+        "CLOUD": "AWS",
+        "GEN2_RATE_MULTIPLIER": 1.35,
+        "COMPUTE_CREDITS_IN_WINDOW": 480.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-gen2",
+        "https://docs.snowflake.com/en/sql-reference/sql/show-warehouses",
+        "https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights does not compare Gen1 and Gen2 rates as of the docs I read on 2026-12-01."
+      ]
+    },
+    {
+      "check_id": "AI_DOUBLE_COUNT",
+      "title": "Summing every AI usage view would overstate AI spend",
+      "category": "ai",
+      "unit": "ai_credits",
+      "kind": "info",
+      "entity": "Naive sum of every AI usage view",
+      "detail": "Adding up every AI usage view gives 183.5 credits for the window. Counted once, it is 74.5. A dashboard that sums the views would overstate AI spend by 109 credits a month.",
+      "summary": "Informational. This is the difference between adding up every AI usage view this role can see and the de-duplicated total. It is what a home-made dashboard that unions the views would overstate. Nothing was billed twice: the bill comes from metering, not from these views.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": 109.0,
+      "observed_usd_month": 218.0,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "NAIVE_SUM_CREDITS_IN_WINDOW": 183.5,
+        "DE_DUPLICATED_CREDITS_IN_WINDOW": 74.5,
+        "OVERSTATEMENT_CREDITS_A_MONTH": 109.0
+      },
+      "tables": [
+        {
+          "title": "View by view",
+          "columns": [
+            "View",
+            "Credits in the window",
+            "Counted in the total",
+            "Would be counted twice",
+            "Why"
+          ],
+          "rows": [
+            [
+              "CORTEX_AGENT_USAGE_HISTORY",
+              7.5,
+              7.5,
+              0.0,
+              "Top-level TOKEN_CREDITS only. The sql_query_credits and ai_functions_credits keys inside METADATA are left out: the first is warehouse compute, the second may repeat AI function credits."
+            ],
+            [
+              "CORTEX_AISQL_USAGE_HISTORY",
+              37.5,
+              0.0,
+              37.5,
+              "Slated for deprecation on 2027-01-15. It repeats the AI functions view from 2026-01-05 on, so only rows before that date are flagged SAFE_TO_SUM = 1. A date cut-over, never a union."
+            ],
+            [
+              "CORTEX_AI_FUNCTIONS_USAGE_HISTORY",
+              40.5,
+              40.5,
+              0.0,
+              "Primary view for AI function credits. Data starts 2026-01-05."
+            ],
+            [
+              "CORTEX_ANALYST_USAGE_HISTORY",
+              6.7,
+              6.7,
+              0.0,
+              "Billed per message in Platform Credits, not AI Credits. The warehouse cost of running the generated SQL is separate."
+            ],
+            [
+              "SNOWFLAKE_COCO_USAGE_HISTORY",
+              8.0,
+              8.0,
+              0.0,
+              "One view across the CLI, desktop and Snowsight surfaces. When it is visible, the three CORTEX_CODE_* views are not added on top."
+            ],
+            [
+              "CORTEX_CODE_CLI_USAGE_HISTORY",
+              6.0,
+              0.0,
+              6.0,
+              "One of three per-surface views. Counted in the total only when SNOWFLAKE_COCO_USAGE_HISTORY is not visible, never both."
+            ],
+            [
+              "CORTEX_CODE_DESKTOP_USAGE_HISTORY",
+              0.5,
+              0.0,
+              0.5,
+              "One of three per-surface views. Counted in the total only when SNOWFLAKE_COCO_USAGE_HISTORY is not visible, never both."
+            ],
+            [
+              "CORTEX_CODE_SNOWSIGHT_USAGE_HISTORY",
+              1.5,
+              0.0,
+              1.5,
+              "One of three per-surface views. Counted in the total only when SNOWFLAKE_COCO_USAGE_HISTORY is not visible, never both."
+            ],
+            [
+              "SNOWFLAKE_COWORK_USAGE_HISTORY",
+              2.0,
+              2.0,
+              0.0,
+              "Top-level TOKEN_CREDITS only, same rule as Cortex Agents. The docs say this view and the agent view do not overlap."
+            ],
+            [
+              "DOCUMENT_AI_USAGE_HISTORY",
+              0.0,
+              0.0,
+              0.0,
+              "The feature was decommissioned on 2026-03-16. The same usage is covered by the document processing view, so it is never added to the total."
+            ],
+            [
+              "CORTEX_DOCUMENT_PROCESSING_USAGE_HISTORY",
+              2.0,
+              0.0,
+              2.0,
+              "Slated for deprecation, no date published. Its usage is now captured in the AI functions view, so it is never added to the total."
+            ],
+            [
+              "CORTEX_FINE_TUNING_USAGE_HISTORY",
+              3.3,
+              3.3,
+              0.0,
+              "Training credits only, in Platform Credits. Inference on a tuned model is in the AI functions view."
+            ],
+            [
+              "CORTEX_FUNCTIONS_USAGE_HISTORY",
+              0.0,
+              0.0,
+              0.0,
+              "No longer updated: data ends 2025-11-21, and the view was slated for removal on 2026-11-22. Never added to the total."
+            ],
+            [
+              "CORTEX_AI_GUARDRAILS_USAGE_HISTORY",
+              0.5,
+              0.5,
+              0.0,
+              "On the docs list of views for total cost. The docs do not say whether these credits are also inside the parent agent or CoCo request."
+            ],
+            [
+              "CORTEX_SEARCH_BATCH_QUERY_USAGE_HISTORY",
+              1.0,
+              0.0,
+              1.0,
+              "Per-query detail of batch search credits that the daily search view already holds under CONSUMPTION_TYPE = BATCH. Never added to the total."
+            ],
+            [
+              "CORTEX_SEARCH_DAILY_USAGE_HISTORY",
+              9.0,
+              6.0,
+              3.0,
+              "Rows with CONSUMPTION_TYPE = EMBED_TEXT_TOKENS are flagged SAFE_TO_SUM = 0: the docs say those embedding credits also appear in the AI functions view."
+            ],
+            [
+              "CORTEX_SEARCH_SERVING_USAGE_HISTORY",
+              5.0,
+              0.0,
+              5.0,
+              "Hourly detail of serving credits that the daily search view already holds. Never added to the total."
+            ],
+            [
+              "USER_AI_USAGE_HISTORY",
+              52.5,
+              0.0,
+              52.5,
+              "A per-user roll-up of service types that the feature views already hold. Never added to the total."
+            ]
+          ]
+        }
+      ],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/ai-cost-management-and-governance"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AI_ALLIN",
+      "title": "AI spend, de-duplicated across the usage views",
+      "category": "ai",
+      "unit": "ai_credits",
+      "kind": "info",
+      "entity": "All AI features",
+      "detail": "About 64.5 AI credits and 10 Platform Credits a month across the AI features, plus 9.4 warehouse credits a month for the queries that called AI functions.",
+      "summary": "A spend overview, not a saving. Snowflake reports AI usage in more than twenty views and several of them repeat the same credits. I add up only the views the cost documentation lists for totals, with its stated exclusion, and then add the warehouse credits of the queries that called AI functions, because the AI views leave those out. AI Credits and Platform Credits are priced differently, so the two are kept apart until the dollar line.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": 64.5,
+      "observed_usd_month": 187.2,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "AI_CREDITS_A_MONTH": 64.5,
+        "EST_USD_FOR_AI_CREDITS": 129.0,
+        "PLATFORM_CREDITS_A_MONTH_ANALYST_API_AND_FINE_TUNING": 10.0,
+        "EST_USD_FOR_THOSE_PLATFORM_CREDITS": 30.0,
+        "WAREHOUSE_CREDITS_A_MONTH_FOR_AI_FUNCTION_QUERIES": 9.4,
+        "EST_USD_FOR_THOSE_WAREHOUSE_CREDITS": 28.2
+      },
+      "tables": [
+        {
+          "title": "By feature (counted once)",
+          "columns": [
+            "Feature",
+            "Credits a month",
+            "Credit type"
+          ],
+          "rows": [
+            [
+              "AI functions",
+              40.5,
+              "AI Credits"
+            ],
+            [
+              "CoCo (Cortex Code)",
+              8.0,
+              "AI Credits"
+            ],
+            [
+              "Cortex Agents",
+              7.5,
+              "AI Credits"
+            ],
+            [
+              "Cortex Analyst API",
+              6.7,
+              "Platform Credits"
+            ],
+            [
+              "Cortex Search",
+              6.0,
+              "AI Credits"
+            ],
+            [
+              "Cortex Fine-tuning (training)",
+              3.3,
+              "Platform Credits"
+            ],
+            [
+              "Snowflake CoWork",
+              2.0,
+              "AI Credits"
+            ],
+            [
+              "Cortex AI Guardrails",
+              0.5,
+              "AI Credits"
+            ]
+          ]
+        },
+        {
+          "title": "By user (top 15)",
+          "columns": [
+            "User",
+            "Credits a month",
+            "Credit type"
+          ],
+          "rows": [
+            [
+              "ANALYST_ONE",
+              34.5,
+              "AI Credits"
+            ],
+            [
+              "ANALYST_TWO",
+              12.0,
+              "AI Credits"
+            ],
+            [
+              "(not attributed to a user)",
+              9.0,
+              "AI Credits"
+            ],
+            [
+              "ANALYST_TWO",
+              6.7,
+              "Platform Credits"
+            ],
+            [
+              "DATA_ENG_ONE",
+              6.5,
+              "AI Credits"
+            ],
+            [
+              "(not attributed to a user)",
+              3.3,
+              "Platform Credits"
+            ],
+            [
+              "user id 203",
+              2.5,
+              "AI Credits"
+            ]
+          ]
+        },
+        {
+          "title": "By warehouse",
+          "columns": [
+            "Warehouse",
+            "AI credits a month",
+            "Warehouse credits a month for the same queries"
+          ],
+          "rows": [
+            [
+              "ETL_WH",
+              25.0,
+              6.0
+            ],
+            [
+              "REPORTING_WH",
+              10.0,
+              3.0
+            ],
+            [
+              "DEV_WH",
+              2.5,
+              0.4
+            ]
+          ]
+        },
+        {
+          "title": "By feature and model (top 15)",
+          "columns": [
+            "Feature",
+            "Model",
+            "Credits a month",
+            "Credit type"
+          ],
+          "rows": [
+            [
+              "AI functions",
+              "llama3.1-70b",
+              25.0,
+              "AI Credits"
+            ],
+            [
+              "AI functions",
+              "mistral-large2",
+              10.0,
+              "AI Credits"
+            ],
+            [
+              "AI functions",
+              "snowflake-arctic-embed-m",
+              5.5,
+              "AI Credits"
+            ],
+            [
+              "Cortex Fine-tuning (training)",
+              "mistral-7b",
+              3.3,
+              "Platform Credits"
+            ]
+          ]
+        },
+        {
+          "title": "Billing cross-check: AI service types in METERING_DAILY_HISTORY",
+          "columns": [
+            "Service type",
+            "Credits billed in the window",
+            "Recognised AI service type"
+          ],
+          "rows": [
+            [
+              "AI_FUNCTIONS",
+              40.5,
+              "yes"
+            ],
+            [
+              "AI_INFERENCE",
+              11.0,
+              "yes"
+            ],
+            [
+              "AI_SERVICES",
+              10.0,
+              "yes"
+            ],
+            [
+              "SNOWFLAKE_COCO",
+              8.0,
+              "yes"
+            ],
+            [
+              "CORTEX_AGENTS",
+              7.5,
+              "yes"
+            ],
+            [
+              "CORTEX_SEARCH",
+              6.0,
+              "yes"
+            ],
+            [
+              "SNOWFLAKE_COWORK",
+              2.0,
+              "yes"
+            ],
+            [
+              "CORTEX_NEW_THING",
+              1.0,
+              "no: listed so it is not dropped"
+            ],
+            [
+              "CORTEX_AI_GUARDRAILS",
+              0.5,
+              "yes"
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "Cortex REST API (direct calls): 1,200,000 tokens in the window. Tokens only: the usage view has no documented credit column, so these calls are not in the credit figures above. Their credits are inside the AI_INFERENCE line of the billing cross-check.",
+        "AI Gateway: 9 credits over all retained history. The view has no documented time column, so I cannot limit it to the window and I leave it out of the monthly figures.",
+        "Service types that look like AI but are not on my list: CORTEX_NEW_THING. They are shown in the cross-check and not added to any total.",
+        "Billing cross-check: METERING_DAILY_HISTORY shows 86.5 credits for AI-looking service types in the window; the usage views add up to 74.5. They need not match exactly: REST API and gateway credits are only in metering, and view latency differs."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/ai-cost-management-and-governance",
+        "https://docs.snowflake.com/en/user-guide/snowflake-cortex/pricing",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/metering_daily_history"
+      ],
+      "overlaps": [
+        "Snowsight cost management shows AI service types in its consumption charts. It does not join the warehouse credits of AI-function queries to the AI credits, or split the total by user and model."
+      ]
+    },
+    {
+      "check_id": "WH_IDLE",
+      "title": "A large share of the warehouse bill is idle time",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "info",
+      "entity": "API_WH",
+      "detail": "Auto-suspend is already 60 seconds. The idle time comes from short gaps between queries and the 60-second minimum on each resume. No dollar estimate.",
+      "summary": "This covers warehouses that WH_AUTOSUSPEND did not flag. When I cannot see the warehouse settings, I assume half of the idle credits are avoidable and say so. When auto-suspend is already 5 minutes or less, I give no dollar estimate: the idle time then comes from short gaps between queries and from the 60-second minimum billed on every resume, and the fix is a scheduling question (batch the work, or share a warehouse), not a setting.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": 24.0,
+      "observed_usd_month": 72.0,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "AUTO_SUSPEND_SECONDS": 60,
+        "COMPUTE_CREDITS_IN_WINDOW": 60.0,
+        "IDLE_CREDITS_IN_WINDOW": 24.0,
+        "IDLE_PERCENT": 40.0,
+        "RESUMES_IN_WINDOW": 60
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_metering_history",
+        "https://docs.snowflake.com/en/user-guide/cost-understanding-compute",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_events_history"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights flags warehouses idle more than 50% of active time. This check starts at 25% and shows the idle credits."
+      ]
+    },
+    {
+      "check_id": "WH_GEN2_PREMIUM",
+      "title": "Gen2 warehouses and the rate premium they pay",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "info",
+      "entity": "DEV_WH",
+      "detail": "Generation unknown: SHOW WAREHOUSES does not report a generation for this warehouse, so I do not guess a rate.",
+      "summary": "Informational, not a saving. A Gen2 standard warehouse is billed 1.35 times the Gen1 rate on AWS and GCP and 1.25 times on Azure, at every size. Gen2 pays for itself only when the same work finishes enough faster: about 26% less run time on AWS and GCP, 20% on Azure. New standard warehouses default to Gen2 where the region supports it, so a warehouse can be on Gen2 without anyone having chosen it. The premium shown is the part of the compute credits that comes from the higher rate; compare run times before and after before changing anything.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "GENERATION": "unknown",
+        "WAREHOUSE_SIZE": "Medium",
+        "CLOUD": "AWS",
+        "GEN2_RATE_MULTIPLIER": null,
+        "COMPUTE_CREDITS_IN_WINDOW": 240.0
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-gen2",
+        "https://docs.snowflake.com/en/sql-reference/sql/show-warehouses",
+        "https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights does not compare Gen1 and Gen2 rates as of the docs I read on 2026-12-01."
+      ]
+    },
+    {
+      "check_id": "WH_OVERSIZED",
+      "title": "Warehouse looks larger than its queries need",
+      "category": "warehouses",
+      "unit": "platform_credits",
+      "kind": "info",
+      "entity": "BI_WH",
+      "detail": "Size Medium: 300 queries, no spilling, no queueing, short queries and low load.",
+      "summary": "Every signal that a warehouse is working hard is absent here: no spilling to disk, no queueing, short queries, and an average load under one running query. One size down halves the credits per hour. The estimate is half of the compute credits and assumes run time does not double; if queries take twice as long on the smaller size, the saving is zero. Test on a quiet day and watch for spilling and queueing afterwards. Remote spill is ignored when query acceleration is on, because acceleration itself writes a little data to remote storage.",
+      "est_units_month": 0.0,
+      "est_units_raw": 180.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- ALTER WAREHOUSE \"BI_WH\" SET WAREHOUSE_SIZE = 'SMALL';   -- test first: one size down",
+      "evidence": {
+        "WAREHOUSE_SIZE": "Medium",
+        "QUERIES_IN_WINDOW": 300,
+        "P95_EXECUTION_SECONDS": 0.8,
+        "AVG_RUNNING_LOAD": 0.3,
+        "LOCAL_SPILL_BYTES": 0,
+        "REMOTE_SPILL_BYTES": 0,
+        "QUERY_ACCELERATION": "off",
+        "COMPUTE_CREDITS_IN_WINDOW": 360.0
+      },
+      "tables": [],
+      "notes": [
+        "No extra estimate: the 180 credits a month this check computed are already covered by WH_AUTOSUSPEND on the same warehouse, and I count each credit once."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/warehouses-load-monitoring",
+        "https://docs.snowflake.com/en/user-guide/performance-query-warehouse-size",
+        "https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory",
+        "https://docs.snowflake.com/en/user-guide/warehouses-overview"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights does not include a right-sizing insight as of the docs I read on 2026-12-01."
+      ]
+    },
+    {
+      "check_id": "AI_DEPRECATED_VIEWS",
+      "title": "Retiring AI usage views are still visible in this account",
+      "category": "ai",
+      "unit": "ai_credits",
+      "kind": "info",
+      "entity": "Retiring AI usage views",
+      "detail": "4 retiring AI usage view(s) are still visible here: CORTEX_FUNCTIONS_USAGE_HISTORY, CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY, CORTEX_AISQL_USAGE_HISTORY, CORTEX_DOCUMENT_PROCESSING_USAGE_HISTORY. Check that no report or script still reads them.",
+      "summary": "Informational. These views are frozen or slated for removal. Reports and scripts that read them will show less and less of the real spend. For AI function credits use CORTEX_AI_FUNCTIONS_USAGE_HISTORY (data from 2026-01-05). For dates before that, and only while the view still exists, CORTEX_AISQL_USAGE_HISTORY fills the gap: a date cut-over, never a union.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "RETIRING_VIEWS_VISIBLE": 4,
+        "CUT_OVER_DATE_FOR_AI_FUNCTION_DATA": "2026-01-05"
+      },
+      "tables": [
+        {
+          "title": "Retiring views",
+          "columns": [
+            "View",
+            "Status in the docs",
+            "This account",
+            "Use instead"
+          ],
+          "rows": [
+            [
+              "CORTEX_FUNCTIONS_USAGE_HISTORY",
+              "No longer updated: data ends 2025-11-21. Slated for removal on 2026-11-22.",
+              "no rows in the window",
+              "CORTEX_AI_FUNCTIONS_USAGE_HISTORY"
+            ],
+            [
+              "CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY",
+              "No longer updated: data ends 2025-11-21. Slated for removal on 2026-11-22.",
+              "no rows in the window",
+              "CORTEX_AI_FUNCTIONS_USAGE_HISTORY"
+            ],
+            [
+              "CORTEX_AISQL_USAGE_HISTORY",
+              "Slated for deprecation on 2027-01-15.",
+              "37.5 credits in the window",
+              "CORTEX_AI_FUNCTIONS_USAGE_HISTORY"
+            ],
+            [
+              "CORTEX_DOCUMENT_PROCESSING_USAGE_HISTORY",
+              "Slated for deprecation, no date published.",
+              "2 credits in the window",
+              "CORTEX_AI_FUNCTIONS_USAGE_HISTORY"
+            ]
+          ]
+        }
+      ],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/ai-cost-management-and-governance",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/cortex_ai_functions_usage_history"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AI_LARGE_WAREHOUSE",
+      "title": "AI functions called from a warehouse larger than MEDIUM",
+      "category": "ai",
+      "unit": "platform_credits",
+      "kind": "info",
+      "entity": "REPORTING_WH",
+      "detail": "2 AI-function queries ran on this Large warehouse. Snowflake recommends MEDIUM or smaller for these calls.",
+      "summary": "Snowflake's cost guidance for AI functions says a warehouse larger than needed does not make these calls faster and only adds cost, and it recommends a size no larger than MEDIUM. The guidance may change as the functions evolve. The estimate re-prices the warehouse credits attributed to these queries at the MEDIUM rate. If the same query also does heavy joins or scans, it may need the larger size for that part, so check before moving it.",
+      "est_units_month": 0.0,
+      "est_units_raw": 1.5,
+      "est_usd_month": 0.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "WAREHOUSE_SIZE": "Large",
+        "AI_FUNCTION_QUERIES": 2,
+        "WAREHOUSE_CREDITS_OF_THOSE_QUERIES": 3.0
+      },
+      "tables": [],
+      "notes": [
+        "No extra estimate: the 1.5 credits a month this check computed are already covered by WH_OVERSIZED on the same warehouse, and I count each credit once."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-cost",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/cortex_ai_functions_usage_history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/query_attribution_history"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "ST_TIME_TRAVEL_FAILSAFE",
+      "title": "Time Travel and Fail-safe hold as much as the table itself, or more",
+      "category": "storage",
+      "unit": "storage_tb",
+      "kind": "info",
+      "entity": "SHOP.CORE.CLICK_ROLLUP",
+      "detail": "Time Travel retention is already 1 day(s), so no setting shrinks this. Time Travel holds 256 GB and Fail-safe 1792 GB, against 256 GB of active data. No dollar estimate.",
+      "summary": "Storage is billed for active bytes, for changed or deleted bytes still inside the Time Travel retention period, and for the 7 days of Fail-safe that follow it. On these tables the two history parts together are at least as large as the active data. I only put a figure on the part a concrete change would remove: when the Time Travel retention is longer than 1 day, the Time Travel bytes that a 1-day retention would no longer hold, assuming the changes are spread evenly over the retention period. Fail-safe is always 7 days on a permanent table and no setting changes it, so it is not in this estimate (see ST_TRANSIENT_CANDIDATES). When the retention is already 1 day or less the finding is informational. Two cautions: a shorter retention means older versions can no longer be queried or restored, and plain loading (INSERT, COPY, Snowpipe) also creates Time Travel and Fail-safe bytes when Snowflake rewrites small files, so history bytes are not proof of updates or deletes.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": null,
+      "evidence": {
+        "TIME_TRAVEL_RETENTION_DAYS": 1,
+        "ACTIVE_GB": 256.0,
+        "TIME_TRAVEL_GB": 256.0,
+        "FAILSAFE_GB": 1792.0,
+        "HISTORY_TO_ACTIVE_RATIO": 8.0,
+        "TRANSIENT_TABLE": "NO"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/data-time-travel",
+        "https://docs.snowflake.com/en/user-guide/data-failsafe",
+        "https://docs.snowflake.com/en/user-guide/data-cdp-storage-costs",
+        "https://docs.snowflake.com/en/user-guide/tables-storage-considerations",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/table_storage_metrics",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/tables"
+      ],
+      "overlaps": [
+        "Snowsight shows Time Travel and Fail-safe bytes per table and per database under Admin, Cost management. It does not say how much of it a shorter retention would remove."
+      ]
+    },
+    {
+      "check_id": "ST_TIME_TRAVEL_FAILSAFE",
+      "title": "Time Travel and Fail-safe hold as much as the table itself, or more",
+      "category": "storage",
+      "unit": "storage_tb",
+      "kind": "info",
+      "entity": "SHOP.STAGING.STG_LEGACY_LOAD",
+      "detail": "Time Travel retention is 10 days. Time Travel holds 1024 GB and Fail-safe 1024 GB, against 1024 GB of active data.",
+      "summary": "Storage is billed for active bytes, for changed or deleted bytes still inside the Time Travel retention period, and for the 7 days of Fail-safe that follow it. On these tables the two history parts together are at least as large as the active data. I only put a figure on the part a concrete change would remove: when the Time Travel retention is longer than 1 day, the Time Travel bytes that a 1-day retention would no longer hold, assuming the changes are spread evenly over the retention period. Fail-safe is always 7 days on a permanent table and no setting changes it, so it is not in this estimate (see ST_TRANSIENT_CANDIDATES). When the retention is already 1 day or less the finding is informational. Two cautions: a shorter retention means older versions can no longer be queried or restored, and plain loading (INSERT, COPY, Snowpipe) also creates Time Travel and Fail-safe bytes when Snowflake rewrites small files, so history bytes are not proof of updates or deletes.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.9,
+      "est_usd_month": 0.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- Older versions can then no longer be queried or restored. ALTER TABLE \"SHOP\".\"STAGING\".\"STG_LEGACY_LOAD\" SET DATA_RETENTION_TIME_IN_DAYS = 1;",
+      "evidence": {
+        "TIME_TRAVEL_RETENTION_DAYS": 10,
+        "ACTIVE_GB": 1024.0,
+        "TIME_TRAVEL_GB": 1024.0,
+        "FAILSAFE_GB": 1024.0,
+        "HISTORY_TO_ACTIVE_RATIO": 2.0,
+        "TRANSIENT_TABLE": "NO"
+      },
+      "tables": [],
+      "notes": [
+        "No extra estimate: the 0.9 TB this check computed is already covered by ST_UNUSED_TABLES on the same table, and I count each byte once."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/data-time-travel",
+        "https://docs.snowflake.com/en/user-guide/data-failsafe",
+        "https://docs.snowflake.com/en/user-guide/data-cdp-storage-costs",
+        "https://docs.snowflake.com/en/user-guide/tables-storage-considerations",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/table_storage_metrics",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/tables"
+      ],
+      "overlaps": [
+        "Snowsight shows Time Travel and Fail-safe bytes per table and per database under Admin, Cost management. It does not say how much of it a shorter retention would remove."
+      ]
+    },
+    {
+      "check_id": "ST_TRANSIENT_CANDIDATES",
+      "title": "Permanent tables that look rebuildable and pay for Fail-safe",
+      "category": "storage",
+      "unit": "storage_tb",
+      "kind": "info",
+      "entity": "SHOP.STAGING.STG_LEGACY_LOAD",
+      "detail": "Staging-style name (STAGING): Fail-safe holds 1024 GB against 1024 GB of active data.",
+      "summary": "A permanent table keeps every changed or deleted byte for 7 days of Fail-safe after Time Travel ends. A transient table has no Fail-safe. These permanent tables look like data that can be rebuilt from its source: either the name says staging, temporary or scratch, or the Fail-safe bytes are several times the active bytes, which is the high-churn signal the Snowflake storage guide describes. The estimate is the Fail-safe bytes the table holds today. Read this before acting: a table cannot be converted, it has to be recreated as transient and reloaded; Snowflake recommends transient tables only for data that needs no protection or can be rebuilt outside Snowflake, and keeping long-lived tables such as fact tables permanent; the name test is a guess; and plain loading (INSERT, COPY, Snowpipe) also creates Fail-safe bytes, so the ratio is not proof of updates or deletes.",
+      "est_units_month": 0.0,
+      "est_units_raw": 1.0,
+      "est_usd_month": 0.0,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": null,
+      "fix_sql": "-- A table is not converted in place. Recreate it as transient and reload it, for example: CREATE TRANSIENT TABLE ... AS SELECT ... ; then swap the names. Only for data you can rebuild.",
+      "evidence": {
+        "WHY_IT_LOOKS_REBUILDABLE": "staging-style name",
+        "ACTIVE_GB": 1024.0,
+        "TIME_TRAVEL_GB": 1024.0,
+        "FAILSAFE_GB": 1024.0,
+        "FAILSAFE_TO_ACTIVE_RATIO": 1.0,
+        "TIME_TRAVEL_RETENTION_DAYS": 10
+      },
+      "tables": [],
+      "notes": [
+        "No extra estimate: the 1 TB this check computed is already covered by ST_UNUSED_TABLES on the same table, and I count each byte once."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/tables-temp-transient",
+        "https://docs.snowflake.com/en/user-guide/tables-storage-considerations",
+        "https://docs.snowflake.com/en/user-guide/data-cdp-storage-costs",
+        "https://docs.snowflake.com/en/user-guide/data-failsafe",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/table_storage_metrics"
+      ],
+      "overlaps": [
+        "Snowsight Optimization insights lists \"Short-lived permanent tables\" (over 100 GB, dropped within 24 hours of creation). This check looks at tables that still exist, from 1 GB of Fail-safe."
+      ]
+    },
+    {
+      "check_id": "AC_ACCOUNTADMIN",
+      "title": "Who can use ACCOUNTADMIN",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "SVC_LOADER",
+      "detail": "A service user (SERVICE) can use ACCOUNTADMIN (direct). Snowflake advises another role for automated scripts.",
+      "summary": "I count the active users who can use ACCOUNTADMIN: those it is granted to directly, and those who hold a role that ACCOUNTADMIN has been granted to. Snowflake's access control guidance is to give the role to a limited number of people, to at least two users (a locked-out single admin can wait up to two business days for a reset), not to make it anyone's default role, and not to use it for automated scripts. So this reports four things: more than MAX_ACCOUNTADMIN_USERS users (3 is my default; Snowflake gives no number), exactly one user, a user whose default role is ACCOUNTADMIN, and a service user that holds it. Each role chain is shown as text, shortest first.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "high",
+      "fix_sql": null,
+      "evidence": {
+        "ROLE_CHAINS": "SVC_LOADER > ACCOUNTADMIN",
+        "USER_TYPE": "SERVICE",
+        "DEFAULT_ROLE": "LOADER"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/security-access-control-considerations",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/user-guide/trust-center/overview"
+      ],
+      "overlaps": [
+        "The Trust Center CIS Benchmarks scanner package includes \"Limit the number of users with ACCOUNTADMIN and SECURITYADMIN\". That package has to be enabled first, and its runs use serverless credits. This check also follows inherited role chains, default roles and service users."
+      ]
+    },
+    {
+      "check_id": "AC_NO_MFA",
+      "title": "People who sign in with a password and have no MFA",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "ADMIN_TWO",
+      "detail": "Has a password and no MFA method enrolled. Holds ACCOUNTADMIN directly.",
+      "summary": "Active human users (TYPE is PERSON or empty) who have a password and no second factor enrolled, or whose MFA is bypassed right now. Severity is high when the user also holds ACCOUNTADMIN or SECURITYADMIN directly, otherwise medium. Snowflake is phasing out password-only sign-in account by account; the Strong Authentication Hub in Snowsight shows the dates for this account. A user who always signs in through single sign-on can still be listed here if a password is also set: removing the password is the fix in that case. Service users (SERVICE, SERVICE_AGENT) have no password and are left out; LEGACY_SERVICE users are left out unless INCLUDE_LEGACY_SERVICE_USERS is set to 1.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "high",
+      "fix_sql": null,
+      "evidence": {
+        "USER_TYPE": "PERSON",
+        "ADMIN_ROLE_HELD_DIRECTLY": "ACCOUNTADMIN",
+        "DEFAULT_ROLE": "ACCOUNTADMIN",
+        "LAST_SUCCESSFUL_LOGIN": "2026-11-20",
+        "PASSWORD_LAST_SET": "2026-02-01"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/users",
+        "https://docs.snowflake.com/en/user-guide/security-mfa",
+        "https://docs.snowflake.com/en/user-guide/security-mfa-rollout",
+        "https://docs.snowflake.com/en/user-guide/admin-user-management",
+        "https://docs.snowflake.com/en/user-guide/trust-center/overview"
+      ],
+      "overlaps": [
+        "The Trust Center Security Essentials scanner package is on by default, its scheduled runs are free, and it checks that password users are enrolled in MFA. This check adds the admin-role flag and puts the result next to the other access findings."
+      ]
+    },
+    {
+      "check_id": "AC_SENSITIVE_REACH",
+      "title": "Sensitive tables that PUBLIC or many users can read",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "SHOP.FINANCE.PAYROLL",
+      "detail": "PUBLIC can read this table, so every user in the account can: 25 active users. Chain: every user > PUBLIC.",
+      "summary": "A table counts as sensitive here when one of its columns carries a tag or a masking policy: somebody marked that column on purpose. For each such table I take the roles that hold SELECT or OWNERSHIP on it, follow every role-to-role grant upwards, and list the active users at the top of each chain. Severity is high when the chain ends at PUBLIC, which every user and role holds, and medium when at least WIDE_REACH_USERS users (10 by default) can read the table. Tables below that produce no finding. Limits: any column tag counts, including tags that are not about privacy; a tag set on the table or schema and inherited by the column is not in TAG_REFERENCES, and that view only lists objects the role running this can access, so with a role that holds no privilege on your databases some tagged columns may be missing from it; a masking policy may hide the value from some of these roles, which this does not evaluate; I do not check USAGE on the database and schema, which a role also needs; privileges held by database roles and privileges granted straight to a user are not followed.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "high",
+      "fix_sql": null,
+      "evidence": {
+        "SENSITIVE_BECAUSE": "tag PRIVACY_CATEGORY on SALARY",
+        "SENSITIVE_COLUMNS": 1,
+        "PUBLIC_CAN_READ": "yes",
+        "USERS_WHO_CAN_READ": 25,
+        "ROLES_HOLDING_SELECT_OR_OWNERSHIP": "ENGINEER, PII_READ, PUBLIC",
+        "ROLE_CHAINS_SHORTEST_PER_USER": "ADMIN_ONE > ACCOUNTADMIN > SYSADMIN > ENGINEER; ADMIN_TWO > ACCOUNTADMIN > SYSADMIN > ENGINEER; ANALYST_ONE > FINANCE_READER > PII_READ; DATA_ENG_ONE > ENGINEER; FORMER_CONTRACTOR > FINANCE_READER > PII_READ; SVC_LOADER > ACCOUNTADMIN > SYSADMIN > ENGINEER"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/tag_references",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/policy_references",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/user-guide/tag-based-masking-policies"
+      ],
+      "overlaps": [
+        "Snowsight shows the grants on one object at a time and the roles of one user at a time. It does not put the two together into a list of who can reach each tagged or masked table."
+      ]
+    },
+    {
+      "check_id": "AC_ACCOUNTADMIN",
+      "title": "Who can use ACCOUNTADMIN",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "ACCOUNTADMIN",
+      "detail": "4 users can use ACCOUNTADMIN, more than the 3 set in MAX_ACCOUNTADMIN_USERS.",
+      "summary": "I count the active users who can use ACCOUNTADMIN: those it is granted to directly, and those who hold a role that ACCOUNTADMIN has been granted to. Snowflake's access control guidance is to give the role to a limited number of people, to at least two users (a locked-out single admin can wait up to two business days for a reset), not to make it anyone's default role, and not to use it for automated scripts. So this reports four things: more than MAX_ACCOUNTADMIN_USERS users (3 is my default; Snowflake gives no number), exactly one user, a user whose default role is ACCOUNTADMIN, and a service user that holds it. Each role chain is shown as text, shortest first.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": null,
+      "evidence": {
+        "USERS_WHO_CAN_USE_ACCOUNTADMIN": 4,
+        "ROLE_CHAINS": "ADMIN_ONE > ACCOUNTADMIN; ADMIN_TWO > ACCOUNTADMIN; DATA_ENG_ONE > PLATFORM_ADMIN > ACCOUNTADMIN; SVC_LOADER > ACCOUNTADMIN"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/security-access-control-considerations",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/user-guide/trust-center/overview"
+      ],
+      "overlaps": [
+        "The Trust Center CIS Benchmarks scanner package includes \"Limit the number of users with ACCOUNTADMIN and SECURITYADMIN\". That package has to be enabled first, and its runs use serverless credits. This check also follows inherited role chains, default roles and service users."
+      ]
+    },
+    {
+      "check_id": "AC_ACCOUNTADMIN",
+      "title": "Who can use ACCOUNTADMIN",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "ADMIN_TWO",
+      "detail": "ACCOUNTADMIN is this user's default role, so every session starts with it.",
+      "summary": "I count the active users who can use ACCOUNTADMIN: those it is granted to directly, and those who hold a role that ACCOUNTADMIN has been granted to. Snowflake's access control guidance is to give the role to a limited number of people, to at least two users (a locked-out single admin can wait up to two business days for a reset), not to make it anyone's default role, and not to use it for automated scripts. So this reports four things: more than MAX_ACCOUNTADMIN_USERS users (3 is my default; Snowflake gives no number), exactly one user, a user whose default role is ACCOUNTADMIN, and a service user that holds it. Each role chain is shown as text, shortest first.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": null,
+      "evidence": {
+        "ROLE_CHAINS": "ADMIN_TWO > ACCOUNTADMIN",
+        "USER_TYPE": "PERSON",
+        "DEFAULT_ROLE": "ACCOUNTADMIN"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/user-guide/security-access-control-considerations",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/user-guide/trust-center/overview"
+      ],
+      "overlaps": [
+        "The Trust Center CIS Benchmarks scanner package includes \"Limit the number of users with ACCOUNTADMIN and SECURITYADMIN\". That package has to be enabled first, and its runs use serverless credits. This check also follows inherited role chains, default roles and service users."
+      ]
+    },
+    {
+      "check_id": "AC_NO_MFA",
+      "title": "People who sign in with a password and have no MFA",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "ANALYST_TWO",
+      "detail": "Has a password and no MFA method enrolled.",
+      "summary": "Active human users (TYPE is PERSON or empty) who have a password and no second factor enrolled, or whose MFA is bypassed right now. Severity is high when the user also holds ACCOUNTADMIN or SECURITYADMIN directly, otherwise medium. Snowflake is phasing out password-only sign-in account by account; the Strong Authentication Hub in Snowsight shows the dates for this account. A user who always signs in through single sign-on can still be listed here if a password is also set: removing the password is the fix in that case. Service users (SERVICE, SERVICE_AGENT) have no password and are left out; LEGACY_SERVICE users are left out unless INCLUDE_LEGACY_SERVICE_USERS is set to 1.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": null,
+      "evidence": {
+        "USER_TYPE": "PERSON",
+        "ADMIN_ROLE_HELD_DIRECTLY": "none",
+        "DEFAULT_ROLE": "ANALYST",
+        "LAST_SUCCESSFUL_LOGIN": "2026-11-27",
+        "PASSWORD_LAST_SET": "2026-05-10"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/users",
+        "https://docs.snowflake.com/en/user-guide/security-mfa",
+        "https://docs.snowflake.com/en/user-guide/security-mfa-rollout",
+        "https://docs.snowflake.com/en/user-guide/admin-user-management",
+        "https://docs.snowflake.com/en/user-guide/trust-center/overview"
+      ],
+      "overlaps": [
+        "The Trust Center Security Essentials scanner package is on by default, its scheduled runs are free, and it checks that password users are enrolled in MFA. This check adds the admin-role flag and puts the result next to the other access findings."
+      ]
+    },
+    {
+      "check_id": "AC_NO_MFA",
+      "title": "People who sign in with a password and have no MFA",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "ONCALL_ANALYST",
+      "detail": "MFA is enrolled but bypassed until 2026-12-05.",
+      "summary": "Active human users (TYPE is PERSON or empty) who have a password and no second factor enrolled, or whose MFA is bypassed right now. Severity is high when the user also holds ACCOUNTADMIN or SECURITYADMIN directly, otherwise medium. Snowflake is phasing out password-only sign-in account by account; the Strong Authentication Hub in Snowsight shows the dates for this account. A user who always signs in through single sign-on can still be listed here if a password is also set: removing the password is the fix in that case. Service users (SERVICE, SERVICE_AGENT) have no password and are left out; LEGACY_SERVICE users are left out unless INCLUDE_LEGACY_SERVICE_USERS is set to 1.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": null,
+      "evidence": {
+        "USER_TYPE": "PERSON",
+        "ADMIN_ROLE_HELD_DIRECTLY": "none",
+        "DEFAULT_ROLE": "ANALYST",
+        "LAST_SUCCESSFUL_LOGIN": "2026-11-29",
+        "PASSWORD_LAST_SET": "2026-06-01"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/users",
+        "https://docs.snowflake.com/en/user-guide/security-mfa",
+        "https://docs.snowflake.com/en/user-guide/security-mfa-rollout",
+        "https://docs.snowflake.com/en/user-guide/admin-user-management",
+        "https://docs.snowflake.com/en/user-guide/trust-center/overview"
+      ],
+      "overlaps": [
+        "The Trust Center Security Essentials scanner package is on by default, its scheduled runs are free, and it checks that password users are enrolled in MFA. This check adds the admin-role flag and puts the result next to the other access findings."
+      ]
+    },
+    {
+      "check_id": "AC_SENSITIVE_REACH",
+      "title": "Sensitive tables that PUBLIC or many users can read",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "SHOP.CORE.CUSTOMERS",
+      "detail": "22 active users can read this table through their roles (10 or more counts as wide reach).",
+      "summary": "A table counts as sensitive here when one of its columns carries a tag or a masking policy: somebody marked that column on purpose. For each such table I take the roles that hold SELECT or OWNERSHIP on it, follow every role-to-role grant upwards, and list the active users at the top of each chain. Severity is high when the chain ends at PUBLIC, which every user and role holds, and medium when at least WIDE_REACH_USERS users (10 by default) can read the table. Tables below that produce no finding. Limits: any column tag counts, including tags that are not about privacy; a tag set on the table or schema and inherited by the column is not in TAG_REFERENCES, and that view only lists objects the role running this can access, so with a role that holds no privilege on your databases some tagged columns may be missing from it; a masking policy may hide the value from some of these roles, which this does not evaluate; I do not check USAGE on the database and schema, which a role also needs; privileges held by database roles and privileges granted straight to a user are not followed.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": null,
+      "evidence": {
+        "SENSITIVE_BECAUSE": "masking policy EMAIL_MASK on EMAIL; tag PII on PHONE; tag SEMANTIC_CATEGORY on EMAIL",
+        "SENSITIVE_COLUMNS": 2,
+        "PUBLIC_CAN_READ": "no",
+        "USERS_WHO_CAN_READ": 22,
+        "ROLES_HOLDING_SELECT_OR_OWNERSHIP": "ENGINEER, SALES_READ",
+        "ROLE_CHAINS_SHORTEST_PER_USER": "ADMIN_ONE > ACCOUNTADMIN > SYSADMIN > ENGINEER; ADMIN_TWO > ACCOUNTADMIN > SYSADMIN > ENGINEER; ANALYST_ONE > ANALYST > SALES_READ; ANALYST_TWO > ANALYST > SALES_READ; DATA_ENG_ONE > ENGINEER; FORMER_CONTRACTOR > ANALYST > SALES_READ; NEW_HIRE > ANALYST > SALES_READ; ONCALL_ANALYST > ANALYST > SALES_READ; SSO_ONLY_USER > ANALYST > SALES_READ; STORE_MGR_01 > STORE_REPORTS > SALES_READ; STORE_MGR_02 > STORE_REPORTS > SALES_READ; STORE_MGR_03 > STORE_REPORTS > SALES_READ"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/tag_references",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/policy_references",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/user-guide/tag-based-masking-policies"
+      ],
+      "overlaps": [
+        "Snowsight shows the grants on one object at a time and the roles of one user at a time. It does not put the two together into a list of who can reach each tagged or masked table."
+      ]
+    },
+    {
+      "check_id": "AC_STALE_KEYS",
+      "title": "Keys, tokens and passwords that are unused, expired or old",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "SVC_DBT: key pair DBT_KEY_OLD",
+      "detail": "Active, last used 2026-03-10, 265 days ago.",
+      "summary": "Three things, for users that are neither deleted nor disabled. First, key pairs and programmatic access tokens that are active, were created more than 90 days ago and have not been used for 90 days (medium): a credential nobody uses is only a way in. Second, key pairs and tokens that have expired and are still present (low): they no longer work, and removing them keeps the list readable. Third, passwords last set more than PASSWORD_MAX_AGE_DAYS ago (low). Snowflake's documentation gives no rotation interval for keys or passwords and says to follow your own policy; 365 days is a default I picked so the list is not empty, so set the parameter to your own number. Key pairs set through the older RSA_PUBLIC_KEY user property may not appear in the CREDENTIALS view; for those, DESCRIBE USER shows when the key was set.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": null,
+      "evidence": {
+        "USER_NAME": "SVC_DBT",
+        "USER_TYPE": "SERVICE",
+        "CREDENTIAL": "key pair",
+        "STATUS": "ACTIVE",
+        "CREATED_OR_SET_ON": "2024-01-15",
+        "LAST_USED_ON": "2026-03-10",
+        "EXPIRES_ON": null
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/credentials",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/users",
+        "https://docs.snowflake.com/en/user-guide/key-pair-auth",
+        "https://docs.snowflake.com/en/user-guide/programmatic-access-tokens"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AC_STALE_USERS",
+      "title": "Active users with no successful login in 90 days",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "FORMER_CONTRACTOR",
+      "detail": "Last successful login 2026-05-02, 212 days ago.",
+      "summary": "Users that are neither deleted nor disabled, were created more than 90 days ago, and have no successful login in the last 90 days according to USERS.LAST_SUCCESS_LOGIN. Severity is medium when the user still has a credential on record (a password, a key pair or an access token), otherwise low. LAST_SUCCESS_LOGIN can lag by up to two hours, can differ from SHOW USERS, and is empty when the last login is older than the one-year history, so \"no login on record\" may mean \"never\" or \"more than a year ago\". A break-glass account is expected to look like this; that is a reason to keep it on a short list, not to ignore the list.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": "-- If the account is no longer needed: ALTER USER \"FORMER_CONTRACTOR\" SET DISABLED = TRUE;",
+      "evidence": {
+        "USER_TYPE": "PERSON",
+        "LAST_SUCCESSFUL_LOGIN": "2026-05-02",
+        "CREATED_ON": "2025-01-10",
+        "DEFAULT_ROLE": "ANALYST",
+        "HAS_PASSWORD": true,
+        "HAS_KEY_PAIR": false,
+        "HAS_ACCESS_TOKEN": false
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/users",
+        "https://docs.snowflake.com/en/user-guide/admin-user-management",
+        "https://docs.snowflake.com/en/user-guide/trust-center/overview"
+      ],
+      "overlaps": [
+        "The Trust Center CIS Benchmarks scanner package includes \"Ensure that users who did not log in for 90 days are disabled\". That package has to be enabled first, and its runs use serverless credits. This check reads the same signal from the USERS view."
+      ]
+    },
+    {
+      "check_id": "AC_STALE_USERS",
+      "title": "Active users with no successful login in 90 days",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "SVC_OLD_EXPORT",
+      "detail": "No successful login on record (the login history covers one year). Created 2023-09-01.",
+      "summary": "Users that are neither deleted nor disabled, were created more than 90 days ago, and have no successful login in the last 90 days according to USERS.LAST_SUCCESS_LOGIN. Severity is medium when the user still has a credential on record (a password, a key pair or an access token), otherwise low. LAST_SUCCESS_LOGIN can lag by up to two hours, can differ from SHOW USERS, and is empty when the last login is older than the one-year history, so \"no login on record\" may mean \"never\" or \"more than a year ago\". A break-glass account is expected to look like this; that is a reason to keep it on a short list, not to ignore the list.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": "-- If the account is no longer needed: ALTER USER \"SVC_OLD_EXPORT\" SET DISABLED = TRUE;",
+      "evidence": {
+        "USER_TYPE": "SERVICE",
+        "LAST_SUCCESSFUL_LOGIN": null,
+        "CREATED_ON": "2023-09-01",
+        "DEFAULT_ROLE": null,
+        "HAS_PASSWORD": false,
+        "HAS_KEY_PAIR": true,
+        "HAS_ACCESS_TOKEN": false
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/users",
+        "https://docs.snowflake.com/en/user-guide/admin-user-management",
+        "https://docs.snowflake.com/en/user-guide/trust-center/overview"
+      ],
+      "overlaps": [
+        "The Trust Center CIS Benchmarks scanner package includes \"Ensure that users who did not log in for 90 days are disabled\". That package has to be enabled first, and its runs use serverless credits. This check reads the same signal from the USERS view."
+      ]
+    },
+    {
+      "check_id": "AC_UNUSED_PRIVILEGES",
+      "title": "Grants with no evidence of use in 90 days",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "SVC_LOADER (user)",
+      "detail": "1 role grant with no evidence of use in 90 days: ACCOUNTADMIN.",
+      "summary": "Two kinds of grant, both older than 90 days. (a) A role granted to a user who ran no query with that role as the primary role in 90 days. (b) A privilege on a table that appears in no ACCESS_HISTORY row of the last 90 days, so nobody used any grant on it. This is \"no evidence of use\", not proof that a grant is unneeded. The main caveat is secondary roles: a user's secondary roles default to ALL, and then any granted role can authorise a statement while QUERY_HISTORY records only the primary role. Snowflake does not record which role supplied a privilege, so a role listed under (a) may still be in use that way; the finding shows the user's setting. Other gaps: jobs that run less often than every 90 days, break-glass access, failed queries, and reads made by a data-sharing consumer leave no trace here. Grants held by ACCOUNTADMIN, SECURITYADMIN, SYSADMIN, USERADMIN, ORGADMIN and PUBLIC, and OWNERSHIP, are never listed under (b).",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "medium",
+      "fix_sql": null,
+      "evidence": {
+        "GRANTS_WITHOUT_EVIDENCE_OF_USE": 1,
+        "DEFAULT_SECONDARY_ROLES": "ALL"
+      },
+      "tables": [
+        {
+          "title": "Role grants",
+          "columns": [
+            "Role",
+            "Granted on",
+            "What I looked for"
+          ],
+          "rows": [
+            [
+              "ACCOUNTADMIN",
+              "2024-05-01",
+              "No query with ACCOUNTADMIN as the primary role in the last 90 days."
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "This user's secondary roles default to ALL, so each of these roles is active in every session and may have authorised a statement without ever being the primary role. Snowflake does not record which role supplied a privilege.",
+        "Not in the revoke script: ACCOUNTADMIN. I never script the removal of a system role. Check it by hand, and keep ACCOUNTADMIN with at least two people."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/query_history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/access_history",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-role",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-privilege"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AC_STALE_KEYS",
+      "title": "Keys, tokens and passwords that are unused, expired or old",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "DATA_ENG_ONE: access token CI_TOKEN",
+      "detail": "Expired on 2026-10-01 and still present.",
+      "summary": "Three things, for users that are neither deleted nor disabled. First, key pairs and programmatic access tokens that are active, were created more than 90 days ago and have not been used for 90 days (medium): a credential nobody uses is only a way in. Second, key pairs and tokens that have expired and are still present (low): they no longer work, and removing them keeps the list readable. Third, passwords last set more than PASSWORD_MAX_AGE_DAYS ago (low). Snowflake's documentation gives no rotation interval for keys or passwords and says to follow your own policy; 365 days is a default I picked so the list is not empty, so set the parameter to your own number. Key pairs set through the older RSA_PUBLIC_KEY user property may not appear in the CREDENTIALS view; for those, DESCRIBE USER shows when the key was set.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "low",
+      "fix_sql": null,
+      "evidence": {
+        "USER_NAME": "DATA_ENG_ONE",
+        "USER_TYPE": "PERSON",
+        "CREDENTIAL": "programmatic access token",
+        "STATUS": "EXPIRED",
+        "CREATED_OR_SET_ON": "2025-10-01",
+        "LAST_USED_ON": "2026-09-28",
+        "EXPIRES_ON": "2026-10-01"
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/credentials",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/users",
+        "https://docs.snowflake.com/en/user-guide/key-pair-auth",
+        "https://docs.snowflake.com/en/user-guide/programmatic-access-tokens"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AC_STALE_KEYS",
+      "title": "Keys, tokens and passwords that are unused, expired or old",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "SVC_LEGACY_BI: password",
+      "detail": "Password last set 2024-02-01, 1033 days ago. Older than the 365 days set in PASSWORD_MAX_AGE_DAYS (your own policy).",
+      "summary": "Three things, for users that are neither deleted nor disabled. First, key pairs and programmatic access tokens that are active, were created more than 90 days ago and have not been used for 90 days (medium): a credential nobody uses is only a way in. Second, key pairs and tokens that have expired and are still present (low): they no longer work, and removing them keeps the list readable. Third, passwords last set more than PASSWORD_MAX_AGE_DAYS ago (low). Snowflake's documentation gives no rotation interval for keys or passwords and says to follow your own policy; 365 days is a default I picked so the list is not empty, so set the parameter to your own number. Key pairs set through the older RSA_PUBLIC_KEY user property may not appear in the CREDENTIALS view; for those, DESCRIBE USER shows when the key was set.",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "low",
+      "fix_sql": null,
+      "evidence": {
+        "USER_NAME": "SVC_LEGACY_BI",
+        "USER_TYPE": "LEGACY_SERVICE",
+        "CREDENTIAL": "password",
+        "STATUS": null,
+        "CREATED_OR_SET_ON": "2024-02-01",
+        "LAST_USED_ON": null,
+        "EXPIRES_ON": null
+      },
+      "tables": [],
+      "notes": [],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/credentials",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/users",
+        "https://docs.snowflake.com/en/user-guide/key-pair-auth",
+        "https://docs.snowflake.com/en/user-guide/programmatic-access-tokens"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AC_UNUSED_PRIVILEGES",
+      "title": "Grants with no evidence of use in 90 days",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "ANALYST_ONE (user)",
+      "detail": "1 role grant with no evidence of use in 90 days: FINANCE_READER.",
+      "summary": "Two kinds of grant, both older than 90 days. (a) A role granted to a user who ran no query with that role as the primary role in 90 days. (b) A privilege on a table that appears in no ACCESS_HISTORY row of the last 90 days, so nobody used any grant on it. This is \"no evidence of use\", not proof that a grant is unneeded. The main caveat is secondary roles: a user's secondary roles default to ALL, and then any granted role can authorise a statement while QUERY_HISTORY records only the primary role. Snowflake does not record which role supplied a privilege, so a role listed under (a) may still be in use that way; the finding shows the user's setting. Other gaps: jobs that run less often than every 90 days, break-glass access, failed queries, and reads made by a data-sharing consumer leave no trace here. Grants held by ACCOUNTADMIN, SECURITYADMIN, SYSADMIN, USERADMIN, ORGADMIN and PUBLIC, and OWNERSHIP, are never listed under (b).",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "low",
+      "fix_sql": null,
+      "evidence": {
+        "GRANTS_WITHOUT_EVIDENCE_OF_USE": 1,
+        "DEFAULT_SECONDARY_ROLES": "ALL"
+      },
+      "tables": [
+        {
+          "title": "Role grants",
+          "columns": [
+            "Role",
+            "Granted on",
+            "What I looked for"
+          ],
+          "rows": [
+            [
+              "FINANCE_READER",
+              "2025-06-01",
+              "No query with FINANCE_READER as the primary role in the last 90 days."
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "This user's secondary roles default to ALL, so each of these roles is active in every session and may have authorised a statement without ever being the primary role. Snowflake does not record which role supplied a privilege.",
+        "1 matching statement, commented out, is in revoke/revoke_DRYRUN.sql; revoke/undo_regrant.sql puts it back. I ran neither file."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/query_history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/access_history",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-role",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-privilege"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AC_UNUSED_PRIVILEGES",
+      "title": "Grants with no evidence of use in 90 days",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "FORMER_CONTRACTOR (user)",
+      "detail": "2 role grants with no evidence of use in 90 days: ANALYST, FINANCE_READER.",
+      "summary": "Two kinds of grant, both older than 90 days. (a) A role granted to a user who ran no query with that role as the primary role in 90 days. (b) A privilege on a table that appears in no ACCESS_HISTORY row of the last 90 days, so nobody used any grant on it. This is \"no evidence of use\", not proof that a grant is unneeded. The main caveat is secondary roles: a user's secondary roles default to ALL, and then any granted role can authorise a statement while QUERY_HISTORY records only the primary role. Snowflake does not record which role supplied a privilege, so a role listed under (a) may still be in use that way; the finding shows the user's setting. Other gaps: jobs that run less often than every 90 days, break-glass access, failed queries, and reads made by a data-sharing consumer leave no trace here. Grants held by ACCOUNTADMIN, SECURITYADMIN, SYSADMIN, USERADMIN, ORGADMIN and PUBLIC, and OWNERSHIP, are never listed under (b).",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "low",
+      "fix_sql": null,
+      "evidence": {
+        "GRANTS_WITHOUT_EVIDENCE_OF_USE": 2,
+        "DEFAULT_SECONDARY_ROLES": "ALL"
+      },
+      "tables": [
+        {
+          "title": "Role grants",
+          "columns": [
+            "Role",
+            "Granted on",
+            "What I looked for"
+          ],
+          "rows": [
+            [
+              "ANALYST",
+              "2025-01-10",
+              "No query with ANALYST as the primary role in the last 90 days."
+            ],
+            [
+              "FINANCE_READER",
+              "2025-02-01",
+              "No query with FINANCE_READER as the primary role in the last 90 days."
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "This user's secondary roles default to ALL, so each of these roles is active in every session and may have authorised a statement without ever being the primary role. Snowflake does not record which role supplied a privilege.",
+        "2 matching statements, commented out, are in revoke/revoke_DRYRUN.sql; revoke/undo_regrant.sql puts them back. I ran neither file."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/query_history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/access_history",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-role",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-privilege"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AC_UNUSED_PRIVILEGES",
+      "title": "Grants with no evidence of use in 90 days",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "LOADER (role)",
+      "detail": "1 table privilege on tables that nobody read or wrote in 90 days.",
+      "summary": "Two kinds of grant, both older than 90 days. (a) A role granted to a user who ran no query with that role as the primary role in 90 days. (b) A privilege on a table that appears in no ACCESS_HISTORY row of the last 90 days, so nobody used any grant on it. This is \"no evidence of use\", not proof that a grant is unneeded. The main caveat is secondary roles: a user's secondary roles default to ALL, and then any granted role can authorise a statement while QUERY_HISTORY records only the primary role. Snowflake does not record which role supplied a privilege, so a role listed under (a) may still be in use that way; the finding shows the user's setting. Other gaps: jobs that run less often than every 90 days, break-glass access, failed queries, and reads made by a data-sharing consumer leave no trace here. Grants held by ACCOUNTADMIN, SECURITYADMIN, SYSADMIN, USERADMIN, ORGADMIN and PUBLIC, and OWNERSHIP, are never listed under (b).",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "low",
+      "fix_sql": null,
+      "evidence": {
+        "GRANTS_WITHOUT_EVIDENCE_OF_USE": 1
+      },
+      "tables": [
+        {
+          "title": "Table privileges",
+          "columns": [
+            "Privilege",
+            "Table",
+            "Granted on",
+            "With grant option"
+          ],
+          "rows": [
+            [
+              "INSERT",
+              "SHOP.ARCHIVE.ORDERS_2019",
+              "2024-02-01",
+              "no"
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "1 matching statement, commented out, is in revoke/revoke_DRYRUN.sql; revoke/undo_regrant.sql puts it back. I ran neither file."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/query_history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/access_history",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-role",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-privilege"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AC_UNUSED_PRIVILEGES",
+      "title": "Grants with no evidence of use in 90 days",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "SALES_READ (role)",
+      "detail": "1 table privilege on tables that nobody read or wrote in 90 days.",
+      "summary": "Two kinds of grant, both older than 90 days. (a) A role granted to a user who ran no query with that role as the primary role in 90 days. (b) A privilege on a table that appears in no ACCESS_HISTORY row of the last 90 days, so nobody used any grant on it. This is \"no evidence of use\", not proof that a grant is unneeded. The main caveat is secondary roles: a user's secondary roles default to ALL, and then any granted role can authorise a statement while QUERY_HISTORY records only the primary role. Snowflake does not record which role supplied a privilege, so a role listed under (a) may still be in use that way; the finding shows the user's setting. Other gaps: jobs that run less often than every 90 days, break-glass access, failed queries, and reads made by a data-sharing consumer leave no trace here. Grants held by ACCOUNTADMIN, SECURITYADMIN, SYSADMIN, USERADMIN, ORGADMIN and PUBLIC, and OWNERSHIP, are never listed under (b).",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "low",
+      "fix_sql": null,
+      "evidence": {
+        "GRANTS_WITHOUT_EVIDENCE_OF_USE": 1
+      },
+      "tables": [
+        {
+          "title": "Table privileges",
+          "columns": [
+            "Privilege",
+            "Table",
+            "Granted on",
+            "With grant option"
+          ],
+          "rows": [
+            [
+              "SELECT",
+              "SHOP.ARCHIVE.ORDERS_2019",
+              "2024-02-01",
+              "no"
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "1 matching statement, commented out, is in revoke/revoke_DRYRUN.sql; revoke/undo_regrant.sql puts it back. I ran neither file."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/query_history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/access_history",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-role",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-privilege"
+      ],
+      "overlaps": []
+    },
+    {
+      "check_id": "AC_UNUSED_PRIVILEGES",
+      "title": "Grants with no evidence of use in 90 days",
+      "category": "access",
+      "unit": "none",
+      "kind": "access",
+      "entity": "TRANSFORMER (role)",
+      "detail": "1 table privilege on tables that nobody read or wrote in 90 days.",
+      "summary": "Two kinds of grant, both older than 90 days. (a) A role granted to a user who ran no query with that role as the primary role in 90 days. (b) A privilege on a table that appears in no ACCESS_HISTORY row of the last 90 days, so nobody used any grant on it. This is \"no evidence of use\", not proof that a grant is unneeded. The main caveat is secondary roles: a user's secondary roles default to ALL, and then any granted role can authorise a statement while QUERY_HISTORY records only the primary role. Snowflake does not record which role supplied a privilege, so a role listed under (a) may still be in use that way; the finding shows the user's setting. Other gaps: jobs that run less often than every 90 days, break-glass access, failed queries, and reads made by a data-sharing consumer leave no trace here. Grants held by ACCOUNTADMIN, SECURITYADMIN, SYSADMIN, USERADMIN, ORGADMIN and PUBLIC, and OWNERSHIP, are never listed under (b).",
+      "est_units_month": 0.0,
+      "est_units_raw": 0.0,
+      "est_usd_month": null,
+      "observed_units_month": null,
+      "observed_usd_month": null,
+      "severity": "low",
+      "fix_sql": null,
+      "evidence": {
+        "GRANTS_WITHOUT_EVIDENCE_OF_USE": 1
+      },
+      "tables": [
+        {
+          "title": "Table privileges",
+          "columns": [
+            "Privilege",
+            "Table",
+            "Granted on",
+            "With grant option"
+          ],
+          "rows": [
+            [
+              "SELECT",
+              "SHOP.STAGING.STG_LEGACY_LOAD",
+              "2023-07-01",
+              "yes"
+            ]
+          ]
+        }
+      ],
+      "notes": [
+        "1 matching statement, commented out, is in revoke/revoke_DRYRUN.sql; revoke/undo_regrant.sql puts it back. I ran neither file."
+      ],
+      "docs": [
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_users",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/grants_to_roles",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/query_history",
+        "https://docs.snowflake.com/en/sql-reference/account-usage/access_history",
+        "https://docs.snowflake.com/en/user-guide/security-access-control-overview",
+        "https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-role",
+        "https://docs.snowflake.com/en/sql-reference/sql/revoke-privilege"
+      ],
+      "overlaps": []
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "WH_AUTOSUSPEND",
+      "title": "Auto-suspend is off or longer than 5 minutes",
+      "category": "warehouses",
+      "kind": "check",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "WH_CLOUD_SERVICES",
+      "title": "Cloud services billed above the 10% allowance",
+      "category": "warehouses",
+      "kind": "check",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "WH_GEN2_PREMIUM",
+      "title": "Gen2 warehouses and the rate premium they pay",
+      "category": "warehouses",
+      "kind": "check",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "WH_IDLE",
+      "title": "A large share of the warehouse bill is idle time",
+      "category": "warehouses",
+      "kind": "check",
+      "status": "ok",
+      "rows": 2,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "WH_MULTICLUSTER",
+      "title": "Multi-cluster warehouse keeps extra clusters running",
+      "category": "warehouses",
+      "kind": "check",
+      "status": "ok",
+      "rows": 2,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "WH_OVERSIZED",
+      "title": "Warehouse looks larger than its queries need",
+      "category": "warehouses",
+      "kind": "check",
+      "status": "ok",
+      "rows": 4,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "WH_SRC_ACCOUNT_CREDITS",
+      "title": "Credits billed to the account (for the headline percentage)",
+      "category": "warehouses",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_ALLIN",
+      "title": "AI spend, de-duplicated across the usage views",
+      "category": "ai",
+      "kind": "assembled",
+      "status": "ok",
+      "rows": 0,
+      "reason": "",
+      "notes": [],
+      "seconds": null
+    },
+    {
+      "check_id": "AI_DEPRECATED_VIEWS",
+      "title": "Retiring AI usage views are still visible in this account",
+      "category": "ai",
+      "kind": "assembled",
+      "status": "ok",
+      "rows": 0,
+      "reason": "",
+      "notes": [],
+      "seconds": null
+    },
+    {
+      "check_id": "AI_DOUBLE_COUNT",
+      "title": "Summing every AI usage view would overstate AI spend",
+      "category": "ai",
+      "kind": "assembled",
+      "status": "ok",
+      "rows": 0,
+      "reason": "",
+      "notes": [],
+      "seconds": null
+    },
+    {
+      "check_id": "AI_LARGE_WAREHOUSE",
+      "title": "AI functions called from a warehouse larger than MEDIUM",
+      "category": "ai",
+      "kind": "check",
+      "status": "ok",
+      "rows": 2,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_AGENTS",
+      "title": "Cortex Agents credits from CORTEX_AGENT_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_AISQL",
+      "title": "AI functions credits from CORTEX_AISQL_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_AI_FUNCTIONS",
+      "title": "AI functions credits from CORTEX_AI_FUNCTIONS_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 4,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_ANALYST",
+      "title": "Cortex Analyst API credits from CORTEX_ANALYST_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_COCO",
+      "title": "CoCo (Cortex Code) credits from SNOWFLAKE_COCO_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_CODE_CLI",
+      "title": "CoCo (Cortex Code) credits from CORTEX_CODE_CLI_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_CODE_DESKTOP",
+      "title": "CoCo (Cortex Code) credits from CORTEX_CODE_DESKTOP_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_CODE_SNOWSIGHT",
+      "title": "CoCo (Cortex Code) credits from CORTEX_CODE_SNOWSIGHT_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_COWORK",
+      "title": "Snowflake CoWork credits from SNOWFLAKE_COWORK_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_DOCUMENT_AI",
+      "title": "Document AI (decommissioned) credits from DOCUMENT_AI_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 0,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_DOC_PROCESSING",
+      "title": "Document processing (legacy view) credits from CORTEX_DOCUMENT_PROCESSING_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_FINE_TUNING",
+      "title": "Cortex Fine-tuning (training) credits from CORTEX_FINE_TUNING_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_FUNCTIONS_LEGACY",
+      "title": "AI functions (legacy view) credits from CORTEX_FUNCTIONS_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 0,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_GATEWAY",
+      "title": "AI Gateway credits from AI_GATEWAY_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [
+        "SNOWFLAKE.ACCOUNT_USAGE.AI_GATEWAY_USAGE_HISTORY.START_TIME was not found (column). The reference page documents no time column for this view, so its credits cannot be limited to the window. They are shown for all retained history and left out of the monthly total."
+      ],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_GUARDRAILS",
+      "title": "Cortex AI Guardrails credits from CORTEX_AI_GUARDRAILS_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_METERING",
+      "title": "AI service types in METERING_DAILY_HISTORY (billing cross-check)",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 9,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_QUERY_WAREHOUSE",
+      "title": "Warehouse credits of the queries that called AI functions",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_REST_API",
+      "title": "Cortex REST API (direct) credits from CORTEX_REST_API_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_SEARCH_BATCH",
+      "title": "Cortex Search (batch query detail) credits from CORTEX_SEARCH_BATCH_QUERY_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 2,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_SEARCH_DAILY",
+      "title": "Cortex Search credits from CORTEX_SEARCH_DAILY_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_SEARCH_SERVING",
+      "title": "Cortex Search (serving detail) credits from CORTEX_SEARCH_SERVING_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AI_SRC_USER_AI",
+      "title": "Per-user roll-up credits from USER_AI_USAGE_HISTORY",
+      "category": "ai",
+      "kind": "source",
+      "status": "ok",
+      "rows": 5,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "ST_TIME_TRAVEL_FAILSAFE",
+      "title": "Time Travel and Fail-safe hold as much as the table itself, or more",
+      "category": "storage",
+      "kind": "check",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "ST_TRANSIENT_CANDIDATES",
+      "title": "Permanent tables that look rebuildable and pay for Fail-safe",
+      "category": "storage",
+      "kind": "check",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "ST_UNUSED_TABLES",
+      "title": "Tables with no recorded read or write in 90 days",
+      "category": "storage",
+      "kind": "check",
+      "status": "ok",
+      "rows": 2,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "ST_SRC_ACCOUNT_STORAGE",
+      "title": "Average stored bytes of the account (for the headline percentage)",
+      "category": "storage",
+      "kind": "source",
+      "status": "ok",
+      "rows": 1,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AC_ACCOUNTADMIN",
+      "title": "Who can use ACCOUNTADMIN",
+      "category": "access",
+      "kind": "assembled",
+      "status": "ok",
+      "rows": 0,
+      "reason": "",
+      "notes": [],
+      "seconds": null
+    },
+    {
+      "check_id": "AC_NO_MFA",
+      "title": "People who sign in with a password and have no MFA",
+      "category": "access",
+      "kind": "check",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AC_SENSITIVE_REACH",
+      "title": "Sensitive tables that PUBLIC or many users can read",
+      "category": "access",
+      "kind": "check",
+      "status": "ok",
+      "rows": 7,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AC_STALE_KEYS",
+      "title": "Keys, tokens and passwords that are unused, expired or old",
+      "category": "access",
+      "kind": "check",
+      "status": "ok",
+      "rows": 3,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AC_STALE_USERS",
+      "title": "Active users with no successful login in 90 days",
+      "category": "access",
+      "kind": "check",
+      "status": "ok",
+      "rows": 2,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AC_UNUSED_PRIVILEGES",
+      "title": "Grants with no evidence of use in 90 days",
+      "category": "access",
+      "kind": "check",
+      "status": "ok",
+      "rows": 7,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AC_SRC_ROLE_EDGES",
+      "title": "Role-to-role grants (the role hierarchy)",
+      "category": "access",
+      "kind": "source",
+      "status": "ok",
+      "rows": 9,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    },
+    {
+      "check_id": "AC_SRC_USER_ROLES",
+      "title": "Active users and the roles granted to them directly",
+      "category": "access",
+      "kind": "source",
+      "status": "ok",
+      "rows": 29,
+      "reason": "",
+      "notes": [],
+      "seconds": 0.9
+    }
+  ],
+  "notes": [
+    "Adaptive and Interactive warehouses are left out of the idle and auto-suspend checks: they are billed differently (Interactive warehouses have a 60-minute minimum per resume, Adaptive warehouses have no per-query attribution)."
+  ],
+  "revoke_candidates": [
+    {
+      "role": "FINANCE_READER",
+      "grantee_type": "USER",
+      "grantee_name": "ANALYST_ONE",
+      "reason": "no query by this user with this role as the primary role in 90 days (a secondary role leaves no trace)"
+    },
+    {
+      "role": "ANALYST",
+      "grantee_type": "USER",
+      "grantee_name": "FORMER_CONTRACTOR",
+      "reason": "no query by this user with this role as the primary role in 90 days (a secondary role leaves no trace)"
+    },
+    {
+      "role": "FINANCE_READER",
+      "grantee_type": "USER",
+      "grantee_name": "FORMER_CONTRACTOR",
+      "reason": "no query by this user with this role as the primary role in 90 days (a secondary role leaves no trace)"
+    },
+    {
+      "privilege": "INSERT",
+      "object_type": "TABLE",
+      "object_name": [
+        "SHOP",
+        "ARCHIVE",
+        "ORDERS_2019"
+      ],
+      "grantee_type": "ROLE",
+      "grantee_name": "LOADER",
+      "grant_option": false,
+      "reason": "no recorded read or write of this table by anyone in 90 days"
+    },
+    {
+      "privilege": "SELECT",
+      "object_type": "TABLE",
+      "object_name": [
+        "SHOP",
+        "ARCHIVE",
+        "ORDERS_2019"
+      ],
+      "grantee_type": "ROLE",
+      "grantee_name": "SALES_READ",
+      "grant_option": false,
+      "reason": "no recorded read or write of this table by anyone in 90 days"
+    },
+    {
+      "privilege": "SELECT",
+      "object_type": "TABLE",
+      "object_name": [
+        "SHOP",
+        "STAGING",
+        "STG_LEGACY_LOAD"
+      ],
+      "grantee_type": "ROLE",
+      "grantee_name": "TRANSFORMER",
+      "grant_option": true,
+      "reason": "no recorded read or write of this table by anyone in 90 days"
+    }
+  ],
+  "run": {
+    "statements": 43,
+    "warehouse_seconds": 42.0
+  }
+}

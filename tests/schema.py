@@ -1,0 +1,299 @@
+"""Column lists and types of every fixture view.
+
+Names and types are the documented ones (docs.snowflake.com, read 2026-12-01). A check that reads a
+column that is not listed here fails in the test database, which is the point: no invented columns.
+
+Types are written the Snowflake way. `duck_type` maps them for the DuckDB fixture database and
+`live_type` gives the cast used by live_parity.py when the same rows are inlined on a real account.
+  NUMBER   a number with decimals (credits and the like)
+  INT      a whole number (ids, counts, bytes, milliseconds)
+  ARRAY / OBJECT / VARIANT   semi-structured; fixtures hold JSON text. The storage and access checks
+                             read ACCESS_HISTORY arrays and USERS.DISABLED (a VARIANT)
+"""
+from __future__ import annotations
+
+TS = "TIMESTAMP_LTZ"
+
+VIEWS: dict[str, list[tuple[str, str]]] = {
+    # ------------------------------------------------------------------ warehouses and metering
+    "ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("WAREHOUSE_ID", "INT"), ("WAREHOUSE_NAME", "VARCHAR"),
+        ("CREDITS_USED", "NUMBER"), ("CREDITS_USED_COMPUTE", "NUMBER"), ("CREDITS_USED_CLOUD_SERVICES", "NUMBER"),
+        ("CREDITS_ATTRIBUTED_COMPUTE_QUERIES", "NUMBER"),
+    ],
+    "ACCOUNT_USAGE.WAREHOUSE_LOAD_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("WAREHOUSE_ID", "INT"), ("WAREHOUSE_NAME", "VARCHAR"),
+        ("AVG_RUNNING", "NUMBER"), ("AVG_QUEUED_LOAD", "NUMBER"), ("AVG_QUEUED_PROVISIONING", "NUMBER"),
+        ("AVG_BLOCKED", "NUMBER"),
+    ],
+    "ACCOUNT_USAGE.WAREHOUSE_EVENTS_HISTORY": [
+        ("TIMESTAMP", TS), ("WAREHOUSE_ID", "INT"), ("WAREHOUSE_NAME", "VARCHAR"), ("CLUSTER_NUMBER", "INT"),
+        ("EVENT_NAME", "VARCHAR"), ("EVENT_REASON", "VARCHAR"), ("EVENT_STATE", "VARCHAR"), ("USER_NAME", "VARCHAR"),
+        ("ROLE_NAME", "VARCHAR"), ("QUERY_ID", "VARCHAR"), ("SIZE", "VARCHAR"), ("CLUSTER_COUNT", "VARCHAR"),
+        ("WAREHOUSE_TYPE", "VARCHAR"), ("RESOURCE_CONSTRAINT", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.QUERY_ATTRIBUTION_HISTORY": [
+        ("QUERY_ID", "VARCHAR"), ("PARENT_QUERY_ID", "VARCHAR"), ("ROOT_QUERY_ID", "VARCHAR"), ("WAREHOUSE_ID", "INT"),
+        ("WAREHOUSE_NAME", "VARCHAR"), ("QUERY_HASH", "VARCHAR"), ("QUERY_PARAMETERIZED_HASH", "VARCHAR"),
+        ("QUERY_TAG", "VARCHAR"), ("USER_NAME", "VARCHAR"), ("START_TIME", TS), ("END_TIME", TS),
+        ("CREDITS_ATTRIBUTED_COMPUTE", "FLOAT"), ("CREDITS_USED_QUERY_ACCELERATION", "FLOAT"),
+    ],
+    "ACCOUNT_USAGE.METERING_DAILY_HISTORY": [
+        ("SERVICE_TYPE", "VARCHAR"), ("USAGE_DATE", "DATE"), ("CREDITS_USED_COMPUTE", "NUMBER"),
+        ("CREDITS_USED_CLOUD_SERVICES", "NUMBER"), ("CREDITS_USED", "NUMBER"),
+        ("CREDITS_ADJUSTMENT_CLOUD_SERVICES", "NUMBER"), ("CREDITS_BILLED", "NUMBER"),
+    ],
+    "ACCOUNT_USAGE.QUERY_HISTORY": [
+        ("QUERY_ID", "VARCHAR"), ("QUERY_TEXT", "VARCHAR"), ("DATABASE_ID", "INT"), ("DATABASE_NAME", "VARCHAR"),
+        ("SCHEMA_ID", "INT"), ("SCHEMA_NAME", "VARCHAR"), ("QUERY_TYPE", "VARCHAR"), ("SESSION_ID", "INT"),
+        ("AUTHN_EVENT_ID", "INT"), ("USER_NAME", "VARCHAR"), ("ROLE_NAME", "VARCHAR"), ("WAREHOUSE_ID", "INT"),
+        ("WAREHOUSE_NAME", "VARCHAR"), ("WAREHOUSE_SIZE", "VARCHAR"), ("WAREHOUSE_TYPE", "VARCHAR"),
+        ("CLUSTER_NUMBER", "INT"), ("QUERY_TAG", "VARCHAR"), ("EXECUTION_STATUS", "VARCHAR"), ("ERROR_CODE", "INT"),
+        ("ERROR_MESSAGE", "VARCHAR"), ("START_TIME", TS), ("END_TIME", TS), ("TOTAL_ELAPSED_TIME", "INT"),
+        ("BYTES_SCANNED", "INT"), ("PERCENTAGE_SCANNED_FROM_CACHE", "FLOAT"), ("BYTES_WRITTEN", "INT"),
+        ("BYTES_WRITTEN_TO_RESULT", "INT"), ("BYTES_READ_FROM_RESULT", "INT"), ("ROWS_PRODUCED", "INT"),
+        ("ROWS_INSERTED", "INT"), ("ROWS_UPDATED", "INT"), ("ROWS_DELETED", "INT"), ("ROWS_UNLOADED", "INT"),
+        ("BYTES_DELETED", "INT"), ("PARTITIONS_SCANNED", "INT"), ("PARTITIONS_TOTAL", "INT"),
+        ("BYTES_SPILLED_TO_LOCAL_STORAGE", "INT"), ("BYTES_SPILLED_TO_REMOTE_STORAGE", "INT"),
+        ("BYTES_SENT_OVER_THE_NETWORK", "INT"), ("COMPILATION_TIME", "INT"), ("EXECUTION_TIME", "INT"),
+        ("QUEUED_PROVISIONING_TIME", "INT"), ("QUEUED_REPAIR_TIME", "INT"), ("QUEUED_OVERLOAD_TIME", "INT"),
+        ("TRANSACTION_BLOCKED_TIME", "INT"), ("OUTBOUND_DATA_TRANSFER_CLOUD", "VARCHAR"),
+        ("OUTBOUND_DATA_TRANSFER_REGION", "VARCHAR"), ("OUTBOUND_DATA_TRANSFER_BYTES", "INT"),
+        ("INBOUND_DATA_TRANSFER_CLOUD", "VARCHAR"), ("INBOUND_DATA_TRANSFER_REGION", "VARCHAR"),
+        ("INBOUND_DATA_TRANSFER_BYTES", "INT"), ("LIST_EXTERNAL_FILES_TIME", "INT"),
+        ("CREDITS_USED_CLOUD_SERVICES", "NUMBER"), ("RELEASE_VERSION", "VARCHAR"),
+        ("EXTERNAL_FUNCTION_TOTAL_INVOCATIONS", "INT"), ("EXTERNAL_FUNCTION_TOTAL_SENT_ROWS", "INT"),
+        ("EXTERNAL_FUNCTION_TOTAL_RECEIVED_ROWS", "INT"), ("EXTERNAL_FUNCTION_TOTAL_SENT_BYTES", "INT"),
+        ("EXTERNAL_FUNCTION_TOTAL_RECEIVED_BYTES", "INT"), ("QUERY_LOAD_PERCENT", "INT"),
+        ("IS_CLIENT_GENERATED_STATEMENT", "BOOLEAN"), ("QUERY_ACCELERATION_BYTES_SCANNED", "INT"),
+        ("QUERY_ACCELERATION_PARTITIONS_SCANNED", "INT"), ("QUERY_ACCELERATION_UPPER_LIMIT_SCALE_FACTOR", "INT"),
+        ("TRANSACTION_ID", "INT"), ("CHILD_QUERIES_WAIT_TIME", "INT"), ("ROLE_TYPE", "VARCHAR"),
+        ("QUERY_HASH", "VARCHAR"), ("QUERY_HASH_VERSION", "INT"), ("QUERY_PARAMETERIZED_HASH", "VARCHAR"),
+        ("QUERY_PARAMETERIZED_HASH_VERSION", "INT"), ("SECONDARY_ROLE_STATS", "VARCHAR"),
+        ("ROWS_WRITTEN_TO_RESULT", "INT"), ("QUERY_RETRY_TIME", "INT"), ("QUERY_RETRY_CAUSE", "VARCHAR"),
+        ("FAULT_HANDLING_TIME", "INT"), ("USER_TYPE", "VARCHAR"), ("USER_DATABASE_NAME", "VARCHAR"),
+        ("USER_DATABASE_ID", "VARCHAR"), ("USER_SCHEMA_NAME", "VARCHAR"), ("USER_SCHEMA_ID", "VARCHAR"),
+        ("BIND_VALUES", "ARRAY"), ("AGENT_TYPE", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.USERS": [
+        ("USER_ID", "INT"), ("NAME", "VARCHAR"), ("CREATED_ON", TS), ("DELETED_ON", TS), ("LOGIN_NAME", "VARCHAR"),
+        ("DISPLAY_NAME", "VARCHAR"), ("FIRST_NAME", "VARCHAR"), ("LAST_NAME", "VARCHAR"), ("EMAIL", "VARCHAR"),
+        ("MUST_CHANGE_PASSWORD", "BOOLEAN"), ("HAS_PASSWORD", "BOOLEAN"), ("COMMENT", "VARCHAR"),
+        ("DISABLED", "VARIANT"), ("SNOWFLAKE_LOCK", "VARIANT"), ("DEFAULT_WAREHOUSE", "VARCHAR"),
+        ("DEFAULT_NAMESPACE", "VARCHAR"), ("DEFAULT_ROLE", "VARCHAR"), ("EXT_AUTHN_DUO", "BOOLEAN"),
+        ("EXT_AUTHN_UID", "VARCHAR"), ("HAS_MFA", "BOOLEAN"), ("BYPASS_MFA_UNTIL", TS), ("LAST_SUCCESS_LOGIN", TS),
+        ("EXPIRES_AT", TS), ("LOCKED_UNTIL_TIME", TS), ("HAS_RSA_PUBLIC_KEY", "BOOLEAN"),
+        ("PASSWORD_LAST_SET_TIME", TS), ("OWNER", "VARCHAR"), ("DEFAULT_SECONDARY_ROLE", "VARCHAR"),
+        ("HAS_PAT", "BOOLEAN"), ("HAS_WORKLOAD_IDENTITY", "BOOLEAN"), ("TYPE", "VARCHAR"),
+        ("DATABASE_NAME", "VARCHAR"), ("DATABASE_ID", "INT"), ("SCHEMA_NAME", "VARCHAR"), ("SCHEMA_ID", "INT"),
+        ("IS_FROM_ORGANIZATION_USER", "BOOLEAN"),
+    ],
+    # ------------------------------------------------------------------ AI views
+    "ACCOUNT_USAGE.CORTEX_AI_FUNCTIONS_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("FUNCTION_NAME", "VARCHAR"), ("MODEL_NAME", "VARCHAR"),
+        ("QUERY_ID", "VARCHAR"), ("WAREHOUSE_ID", "INT"), ("ROLE_NAMES", "ARRAY"), ("QUERY_TAG", "VARCHAR"),
+        ("USER_ID", "VARCHAR"), ("METRICS", "ARRAY"), ("CREDITS", "NUMBER"), ("IS_COMPLETED", "BOOLEAN"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_AISQL_USAGE_HISTORY": [
+        ("USAGE_TIME", TS), ("MODEL_NAME", "VARCHAR"), ("FUNCTION_NAME", "VARCHAR"), ("TOKEN_CREDITS", "NUMBER"),
+        ("TOKENS", "INT"), ("TOKEN_CREDITS_GRANULAR", "OBJECT"), ("TOKENS_GRANULAR", "OBJECT"),
+        ("QUERY_ID", "VARCHAR"), ("QUERY_TAG", "VARCHAR"), ("USER_ID", "VARCHAR"), ("WAREHOUSE_ID", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_FUNCTIONS_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("FUNCTION_NAME", "VARCHAR"), ("MODEL_NAME", "VARCHAR"),
+        ("WAREHOUSE_ID", "INT"), ("TOKENS", "INT"), ("TOKEN_CREDITS", "NUMBER"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY": [
+        ("FUNCTION_NAME", "VARCHAR"), ("MODEL_NAME", "VARCHAR"), ("QUERY_ID", "VARCHAR"), ("TOKENS", "INT"),
+        ("TOKEN_CREDITS", "NUMBER"), ("WAREHOUSE_ID", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_ANALYST_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("REQUEST_COUNT", "INT"), ("CREDITS", "NUMBER"), ("USERNAME", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_SEARCH_DAILY_USAGE_HISTORY": [
+        ("USAGE_DATE", TS), ("DATABASE_NAME", "VARCHAR"), ("SCHEMA_NAME", "VARCHAR"), ("SERVICE_NAME", "VARCHAR"),
+        ("SERVICE_ID", "INT"), ("CONSUMPTION_TYPE", "VARCHAR"), ("CREDITS", "NUMBER"), ("MODEL_NAME", "VARCHAR"),
+        ("TOKENS", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_SEARCH_SERVING_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("DATABASE_NAME", "VARCHAR"), ("SCHEMA_NAME", "VARCHAR"),
+        ("SERVICE_NAME", "VARCHAR"), ("SERVICE_ID", "INT"), ("CREDITS", "NUMBER"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_SEARCH_BATCH_QUERY_USAGE_HISTORY": [
+        ("START_TIME", "TIMESTAMP_TZ"), ("END_TIME", "TIMESTAMP_TZ"), ("QUERY_ID", "VARCHAR"),
+        ("DATABASE_NAME", "VARCHAR"), ("DATABASE_ID", "INT"), ("SCHEMA_NAME", "VARCHAR"), ("SCHEMA_ID", "INT"),
+        ("SERVICE_NAME", "VARCHAR"), ("SERVICE_ID", "INT"), ("CONSUMPTION_TYPE", "VARCHAR"), ("CREDITS_USED", "NUMBER"),
+        ("BILLABLE_INDEXED_DATA_BYTES", "INT"), ("BILLABLE_DURATION_SECONDS", "INT"), ("MODEL_NAME", "VARCHAR"),
+        ("TOKENS", "INT"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_DOCUMENT_PROCESSING_USAGE_HISTORY": [
+        ("QUERY_ID", "VARCHAR"), ("CREDITS_USED", "NUMBER"), ("START_TIME", TS), ("END_TIME", TS),
+        ("FUNCTION_NAME", "VARCHAR"), ("MODEL_NAME", "VARCHAR"), ("OPERATION_NAME", "VARCHAR"), ("PAGE_COUNT", "INT"),
+        ("DOCUMENT_COUNT", "INT"), ("FEATURE_COUNT", "INT"),
+    ],
+    "ACCOUNT_USAGE.DOCUMENT_AI_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("CREDITS_USED", "NUMBER"), ("QUERY_ID", "VARCHAR"),
+        ("OPERATION_NAME", "VARCHAR"), ("PAGE_COUNT", "INT"), ("DOCUMENT_COUNT", "INT"), ("FEATURE_COUNT", "INT"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_FINE_TUNING_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("MODEL_NAME", "VARCHAR"), ("TOKEN_CREDITS", "NUMBER"), ("TOKENS", "INT"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_AGENT_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("USER_ID", "INT"), ("USER_NAME", "VARCHAR"), ("USER_TAGS", "ARRAY"),
+        ("REQUEST_ID", "VARCHAR"), ("PARENT_REQUEST_ID", "VARCHAR"), ("AGENT_DATABASE_ID", "INT"),
+        ("AGENT_DATABASE_NAME", "VARCHAR"), ("AGENT_SCHEMA_ID", "INT"), ("AGENT_SCHEMA_NAME", "VARCHAR"),
+        ("AGENT_ID", "INT"), ("AGENT_NAME", "VARCHAR"), ("AGENT_TAGS", "ARRAY"), ("TOKEN_CREDITS", "NUMBER"),
+        ("TOKENS", "INT"), ("TOKENS_GRANULAR", "ARRAY"), ("CREDITS_GRANULAR", "ARRAY"), ("METADATA", "OBJECT"),
+    ],
+    "ACCOUNT_USAGE.SNOWFLAKE_COWORK_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("USER_ID", "INT"), ("USER_NAME", "VARCHAR"), ("USER_TAGS", "ARRAY"),
+        ("REQUEST_ID", "VARCHAR"), ("PARENT_REQUEST_ID", "VARCHAR"), ("SNOWFLAKE_COWORK_ID", "INT"),
+        ("SNOWFLAKE_COWORK_NAME", "VARCHAR"), ("SNOWFLAKE_COWORK_TAGS", "ARRAY"), ("AGENT_DATABASE_ID", "INT"),
+        ("AGENT_DATABASE_NAME", "VARCHAR"), ("AGENT_SCHEMA_ID", "INT"), ("AGENT_SCHEMA_NAME", "VARCHAR"),
+        ("AGENT_ID", "INT"), ("AGENT_NAME", "VARCHAR"), ("AGENT_TAGS", "ARRAY"), ("TOKEN_CREDITS", "NUMBER"),
+        ("TOKENS", "INT"), ("TOKENS_GRANULAR", "ARRAY"), ("CREDITS_GRANULAR", "ARRAY"), ("METADATA", "OBJECT"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_CODE_CLI_USAGE_HISTORY": [
+        ("USER_ID", "INT"), ("USER_NAME", "VARCHAR"), ("USER_TAGS", "ARRAY"), ("REQUEST_ID", "VARCHAR"),
+        ("PARENT_REQUEST_ID", "VARCHAR"), ("USAGE_TIME", "TIMESTAMP_TZ"), ("TOKEN_CREDITS", "NUMBER"),
+        ("TOKENS", "INT"), ("TOKENS_GRANULAR", "OBJECT"), ("CREDITS_GRANULAR", "OBJECT"), ("METADATA", "OBJECT"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_CODE_DESKTOP_USAGE_HISTORY": [
+        ("USER_ID", "INT"), ("USER_NAME", "VARCHAR"), ("USER_TAGS", "ARRAY"), ("REQUEST_ID", "VARCHAR"),
+        ("PARENT_REQUEST_ID", "VARCHAR"), ("USAGE_TIME", "TIMESTAMP_TZ"), ("TOKEN_CREDITS", "NUMBER"),
+        ("TOKENS", "INT"), ("TOKENS_GRANULAR", "OBJECT"), ("CREDITS_GRANULAR", "OBJECT"), ("METADATA", "OBJECT"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_CODE_SNOWSIGHT_USAGE_HISTORY": [
+        ("USER_ID", "INT"), ("USER_NAME", "VARCHAR"), ("USER_TAGS", "ARRAY"), ("REQUEST_ID", "VARCHAR"),
+        ("PARENT_REQUEST_ID", "VARCHAR"), ("USAGE_TIME", "TIMESTAMP_TZ"), ("TOKEN_CREDITS", "NUMBER"),
+        ("TOKENS", "INT"), ("TOKENS_GRANULAR", "OBJECT"), ("CREDITS_GRANULAR", "OBJECT"), ("METADATA", "OBJECT"),
+    ],
+    "ACCOUNT_USAGE.SNOWFLAKE_COCO_USAGE_HISTORY": [
+        ("USER_ID", "INT"), ("USER_NAME", "VARCHAR"), ("USER_TAGS", "ARRAY"), ("REQUEST_ID", "VARCHAR"),
+        ("PARENT_REQUEST_ID", "VARCHAR"), ("USAGE_TIME", "TIMESTAMP_TZ"), ("INTERFACE", "VARCHAR"),
+        ("TOKEN_CREDITS", "NUMBER"), ("TOKENS", "INT"), ("TOKENS_GRANULAR", "OBJECT"), ("CREDITS_GRANULAR", "OBJECT"),
+        ("METADATA", "OBJECT"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_REST_API_USAGE_HISTORY": [
+        ("START_TIME", TS), ("END_TIME", TS), ("REQUEST_ID", "VARCHAR"), ("MODEL_NAME", "VARCHAR"), ("TOKENS", "INT"),
+        ("TOKENS_GRANULAR", "OBJECT"), ("USER_ID", "VARCHAR"), ("INFERENCE_REGION", "VARCHAR"),
+    ],
+    # No time column is documented for this view. Fixtures can add START_TIME to test the other branch.
+    "ACCOUNT_USAGE.AI_GATEWAY_USAGE_HISTORY": [
+        ("REQUEST_ID", "VARCHAR"), ("GATEWAY_NAME", "VARCHAR"), ("GATEWAY_ID", "VARCHAR"), ("USER_ID", "VARCHAR"),
+        ("SERVICE_TYPE", "VARCHAR"), ("OPERATION_DETAILS", "OBJECT"), ("CREDITS", "NUMBER"),
+        ("CREDITS_GRANULAR", "OBJECT"), ("METADATA", "OBJECT"),
+    ],
+    "ACCOUNT_USAGE.CORTEX_AI_GUARDRAILS_USAGE_HISTORY": [
+        ("USER_ID", "INT"), ("USER_NAME", "VARCHAR"), ("USER_TAGS", "ARRAY"), ("REQUEST_ID", "VARCHAR"),
+        ("PARENT_REQUEST_ID", "VARCHAR"), ("AGENTIC_SOURCE", "VARCHAR"), ("USAGE_TIME", "TIMESTAMP_TZ"),
+        ("TOKEN_CREDITS", "NUMBER"), ("TOKENS", "INT"), ("TOKENS_GRANULAR", "OBJECT"), ("CREDITS_GRANULAR", "OBJECT"),
+        ("GUARDRAIL_RESULTS", "ARRAY"), ("GUARDRAILS_SIGNAL", "BOOLEAN"), ("METADATA", "OBJECT"),
+    ],
+    "ACCOUNT_USAGE.USER_AI_USAGE_HISTORY": [
+        ("USAGE_HOUR", TS), ("USER_ID", "INT"), ("USER_NAME", "VARCHAR"), ("SERVICE_TYPE", "VARCHAR"),
+        ("ENTITY_TYPE", "VARCHAR"), ("ENTITY_ID", "INT"), ("ENTITY_NAME", "VARCHAR"), ("CREDITS", "NUMBER"),
+    ],
+    # ------------------------------------------------------------------ storage
+    # The ARCHIVE_* columns are tied to a behaviour-change bundle and may not exist in an account,
+    # so they are left out here on purpose: no check may read them.
+    "ACCOUNT_USAGE.TABLE_STORAGE_METRICS": [
+        ("ID", "INT"), ("TABLE_NAME", "VARCHAR"), ("TABLE_SCHEMA_ID", "INT"), ("TABLE_SCHEMA", "VARCHAR"),
+        ("TABLE_CATALOG_ID", "INT"), ("TABLE_CATALOG", "VARCHAR"), ("CLONE_GROUP_ID", "INT"),
+        ("IS_TRANSIENT", "VARCHAR"), ("ACTIVE_BYTES", "INT"), ("TIME_TRAVEL_BYTES", "INT"), ("FAILSAFE_BYTES", "INT"),
+        ("RETAINED_FOR_CLONE_BYTES", "INT"), ("DELETED", "BOOLEAN"), ("TABLE_CREATED", TS), ("TABLE_DROPPED", TS),
+        ("TABLE_ENTERED_FAILSAFE", TS), ("SCHEMA_CREATED", TS), ("SCHEMA_DROPPED", TS), ("CATALOG_CREATED", TS),
+        ("CATALOG_DROPPED", TS), ("COMMENT", "VARCHAR"), ("INSTANCE_ID", "INT"),
+    ],
+    "ACCOUNT_USAGE.TABLES": [
+        ("TABLE_ID", "INT"), ("TABLE_NAME", "VARCHAR"), ("TABLE_SCHEMA_ID", "INT"), ("TABLE_SCHEMA", "VARCHAR"),
+        ("TABLE_CATALOG_ID", "INT"), ("TABLE_CATALOG", "VARCHAR"), ("TABLE_OWNER", "VARCHAR"),
+        ("TABLE_TYPE", "VARCHAR"), ("IS_TRANSIENT", "VARCHAR"), ("CLUSTERING_KEY", "VARCHAR"), ("ROW_COUNT", "INT"),
+        ("BYTES", "INT"), ("RETENTION_TIME", "INT"), ("IS_INSERTABLE_INTO", "VARCHAR"), ("IS_TYPED", "VARCHAR"),
+        ("COMMIT_ACTION", "VARCHAR"), ("CREATED", TS), ("LAST_ALTERED", TS), ("LAST_DDL", TS),
+        ("LAST_DDL_BY", "VARCHAR"), ("DELETED", TS), ("AUTO_CLUSTERING_ON", "VARCHAR"), ("COMMENT", "VARCHAR"),
+        ("OWNER_ROLE_TYPE", "VARCHAR"), ("INSTANCE_ID", "INT"), ("IS_ICEBERG", "VARCHAR"), ("IS_DYNAMIC", "VARCHAR"),
+        ("IS_HYBRID", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.STORAGE_USAGE": [
+        ("USAGE_DATE", "DATE"), ("STORAGE_BYTES", "INT"), ("STAGE_BYTES", "INT"), ("FAILSAFE_BYTES", "INT"),
+        ("HYBRID_TABLE_STORAGE_BYTES", "INT"),
+    ],
+    # Enterprise Edition or higher. The docs print these names in lower case.
+    "ACCOUNT_USAGE.ACCESS_HISTORY": [
+        ("QUERY_ID", "VARCHAR"), ("QUERY_START_TIME", TS), ("USER_NAME", "VARCHAR"),
+        ("DIRECT_OBJECTS_ACCESSED", "ARRAY"), ("BASE_OBJECTS_ACCESSED", "ARRAY"), ("OBJECTS_MODIFIED", "ARRAY"),
+        ("OBJECT_MODIFIED_BY_DDL", "OBJECT"), ("POLICIES_REFERENCED", "ARRAY"), ("PARENT_QUERY_ID", "VARCHAR"),
+        ("ROOT_QUERY_ID", "VARCHAR"), ("EVENT_SOURCE", "VARCHAR"),
+    ],
+    # ------------------------------------------------------------------ access
+    "ACCOUNT_USAGE.GRANTS_TO_ROLES": [
+        ("CREATED_ON", TS), ("MODIFIED_ON", TS), ("PRIVILEGE", "VARCHAR"), ("GRANTED_ON", "VARCHAR"),
+        ("NAME", "VARCHAR"), ("TABLE_CATALOG", "VARCHAR"), ("TABLE_SCHEMA", "VARCHAR"), ("GRANTED_TO", "VARCHAR"),
+        ("GRANTEE_NAME", "VARCHAR"), ("GRANT_OPTION", "BOOLEAN"), ("GRANTED_BY", "VARCHAR"), ("DELETED_ON", TS),
+        ("GRANTED_BY_ROLE_TYPE", "VARCHAR"), ("OBJECT_INSTANCE", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.GRANTS_TO_USERS": [
+        ("CREATED_ON", TS), ("DELETED_ON", TS), ("EXPIRES_ON", TS), ("ROLE", "VARCHAR"), ("GRANTED_TO", "VARCHAR"),
+        ("GRANTEE_NAME", "VARCHAR"), ("GRANTED_BY", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.TAG_REFERENCES": [
+        ("TAG_DATABASE", "VARCHAR"), ("TAG_SCHEMA", "VARCHAR"), ("TAG_ID", "INT"), ("TAG_NAME", "VARCHAR"),
+        ("TAG_VALUE", "VARCHAR"), ("OBJECT_DATABASE", "VARCHAR"), ("OBJECT_SCHEMA", "VARCHAR"), ("OBJECT_ID", "INT"),
+        ("OBJECT_NAME", "VARCHAR"), ("OBJECT_DELETED", TS), ("DOMAIN", "VARCHAR"), ("COLUMN_ID", "INT"),
+        ("COLUMN_NAME", "VARCHAR"), ("APPLY_METHOD", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.POLICY_REFERENCES": [
+        ("POLICY_DB", "VARCHAR"), ("POLICY_SCHEMA", "VARCHAR"), ("POLICY_ID", "INT"), ("POLICY_NAME", "VARCHAR"),
+        ("POLICY_KIND", "VARCHAR"), ("REF_DATABASE_NAME", "VARCHAR"), ("REF_SCHEMA_NAME", "VARCHAR"),
+        ("REF_ENTITY_NAME", "VARCHAR"), ("REF_ENTITY_DOMAIN", "VARCHAR"), ("REF_COLUMN_NAME", "VARCHAR"),
+        ("REF_ARG_COLUMN_NAMES", "VARCHAR"), ("TAG_DATABASE", "VARCHAR"), ("TAG_SCHEMA", "VARCHAR"),
+        ("TAG_NAME", "VARCHAR"), ("POLICY_STATUS", "VARCHAR"),
+    ],
+    "ACCOUNT_USAGE.CREDENTIALS": [
+        ("CREDENTIAL_ID", "INT"), ("NAME", "VARCHAR"), ("USER_NAME", "VARCHAR"), ("TYPE", "VARCHAR"),
+        ("DOMAIN", "VARCHAR"), ("COMMENT", "VARCHAR"), ("STATUS", "VARCHAR"), ("ADDITIONAL_DETAILS", "OBJECT"),
+        ("CREATED_BY", "VARCHAR"), ("LAST_ALTERED_BY", "VARCHAR"), ("CREATED_ON", TS), ("LAST_USED_ON", TS),
+        ("LAST_ALTERED", TS), ("EXPIRATION_DATE", TS),
+    ],
+    # ------------------------------------------------------------------ organization usage (prices)
+    "ORGANIZATION_USAGE.RATE_SHEET_DAILY": [
+        ("DATE", "DATE"), ("ORGANIZATION_NAME", "VARCHAR"), ("CONTRACT_NUMBER", "VARCHAR"), ("ACCOUNT_NAME", "VARCHAR"),
+        ("ACCOUNT_LOCATOR", "VARCHAR"), ("REGION", "VARCHAR"), ("SERVICE_LEVEL", "VARCHAR"), ("USAGE_TYPE", "VARCHAR"),
+        ("CURRENCY", "VARCHAR"), ("EFFECTIVE_RATE", "NUMBER"), ("SERVICE_TYPE", "VARCHAR"), ("RATING_TYPE", "VARCHAR"),
+        ("BILLING_TYPE", "VARCHAR"), ("IS_ADJUSTMENT", "BOOLEAN"),
+    ],
+}
+
+# SHOW WAREHOUSES output columns, documented order, lower case. This is the fixture table
+# SNOWFLAKE.ACCOUNT_USAGE.SHOW_WAREHOUSES (not a real view: the real data comes from the command).
+SHOW_WAREHOUSES: list[tuple[str, str]] = [
+    ("name", "VARCHAR"), ("state", "VARCHAR"), ("type", "VARCHAR"), ("size", "VARCHAR"),
+    ("min_cluster_count", "INT"), ("max_cluster_count", "INT"), ("started_clusters", "INT"), ("running", "INT"),
+    ("queued", "INT"), ("is_default", "VARCHAR"), ("is_current", "VARCHAR"), ("auto_suspend", "INT"),
+    ("auto_resume", "VARCHAR"), ("available", "VARCHAR"), ("provisioning", "VARCHAR"), ("quiescing", "VARCHAR"),
+    ("other", "VARCHAR"), ("created_on", TS), ("resumed_on", TS), ("updated_on", TS), ("owner", "VARCHAR"),
+    ("comment", "VARCHAR"), ("enable_query_acceleration", "VARCHAR"), ("query_acceleration_max_scale_factor", "INT"),
+    ("resource_monitor", "VARCHAR"), ("actives", "INT"), ("pendings", "INT"), ("failed", "INT"), ("suspended", "INT"),
+    ("uuid", "VARCHAR"), ("scaling_policy", "VARCHAR"), ("owner_role_type", "VARCHAR"),
+    ("resource_constraint", "VARCHAR"), ("generation", "VARCHAR"), ("tables", "VARCHAR"),
+]
+SHOW_WAREHOUSES_TABLE = "ACCOUNT_USAGE.SHOW_WAREHOUSES"
+
+_DUCK = {"TIMESTAMP_LTZ": "TIMESTAMP", "TIMESTAMP_TZ": "TIMESTAMP", "TIMESTAMP_NTZ": "TIMESTAMP",
+         "NUMBER": "DECIMAL(38,9)", "INT": "BIGINT", "FLOAT": "DOUBLE", "VARCHAR": "VARCHAR", "BOOLEAN": "BOOLEAN",
+         "DATE": "DATE", "ARRAY": "VARCHAR", "OBJECT": "VARCHAR", "VARIANT": "VARCHAR"}
+_LIVE = {"NUMBER": "NUMBER(38,9)", "INT": "NUMBER(38,0)"}
+
+
+def duck_type(t: str) -> str:
+    return _DUCK[t]
+
+
+def live_type(t: str) -> str:
+    """Snowflake cast for inlined fixture rows. Semi-structured values go through PARSE_JSON instead."""
+    return _LIVE.get(t, t)
+
+
+def is_semi_structured(t: str) -> bool:
+    return t in ("ARRAY", "OBJECT", "VARIANT")

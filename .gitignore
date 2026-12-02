@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+# run output: reports hold account data and never belong in git
+/out/
+/selfcheck-out/
+/selfcheck-sql/
+/fixture-report/
+report.html
+findings.json
+revoke_DRYRUN.sql
+undo_regrant.sql
+# local connection material
+*.p8
+*.pem
+connections.toml
+config.toml
+# the bundled fictional demo results are part of the package
+!src/vw_selfcheck/demo/findings.json
